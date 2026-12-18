@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão Rural Z&F</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#1f2b22;--muted:#69766d;--line:#e1e8e2;--green:#236b43;--green2:#e8f2eb;--red:#a33c35;--amber:#93620c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:650}
+button.secondary{background:#edf1ed;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff0ef;color:var(--red);border:1px solid #f0d1ce}
+header{background:#173d29;color:#fff;padding:18px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand small{display:block;font-size:12px;font-weight:500;color:#c6d9cb}
+main{max-width:1180px;margin:24px auto;padding:0 18px}.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+select,input{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 12px;width:100%;color:var(--ink);min-width:0}
+label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-width:0}.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:22px;margin-top:5px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#e9eee9;color:#405247}.tabs button.active{background:var(--green);color:#fff}
+.layout{grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr)}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:580px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:650}td strong{font-size:14px}.pill{display:inline-block;border-radius:30px;padding:4px 8px;background:var(--green2);color:var(--green);font-size:11px;font-weight:700}.pill.warn{background:#fff5df;color:var(--amber)}.pill.bad{background:#fff0ef;color:var(--red)}
+.notice{background:#fff8e8;border:1px solid #f0dfb7;border-radius:12px;padding:12px;color:#715314;font-size:13px;margin-bottom:16px}
+.hidden{display:none!important}.empty{padding:24px;text-align:center;color:var(--muted)}.auth{max-width:440px;margin:50px auto}.auth .panel{padding:24px}.small{font-size:12px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}main{margin:16px auto}.stat strong{font-size:19px}}
+@media(max-width:420px){.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head>
+<body>
+<header><div class="brand">GESTÃO RURAL Z&F<small>Controle financeiro simples da fazenda</small></div><div id="userArea" class="muted" style="color:#d7e5da"></div></header>
+<section id="authView" class="auth">
+ <div class="panel"><h1>Acessar o sistema</h1><p class="muted">Entre com seu e-mail ou crie seu acesso. Seus dados ficam vinculados à sua conta.</p>
+ <div class="field" style="margin:14px 0"><label>E-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@email.com"></div>
+ <div class="field"><label>Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></div>
+ <div class="actions"><button id="loginBtn">Entrar</button><button class="secondary" id="signupBtn">Criar conta</button></div><p id="authMsg" class="muted"></p>
+ </div>
+</section>
+<main id="appView" class="hidden">
+ <div class="notice">Primeiro acesso: configure o projeto Supabase e execute o arquivo <b>supabase_schema.sql</b>. Até essa configuração, o aplicativo não consegue salvar dados na nuvem.</div>
+ <div class="toprow"><div><h1 id="pageTitle">Visão geral</h1><div class="muted">Orçamento consolidado, sem divisão por área ou talhão.</div></div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="seasonSelect" style="width:auto;min-width:210px"></select><button class="secondary" id="logoutBtn">Sair</button></div></div>
+ <div class="stats">
+  <div class="stat"><span>Orçamento definido</span><strong id="sBudget">R$ 0,00</strong></div>
+  <div class="stat"><span>Compras / despesas lançadas</span><strong id="sSpent">R$ 0,00</strong></div>
+  <div class="stat"><span>Contas em aberto</span><strong id="sOpen">R$ 0,00</strong></div>
+  <div class="stat"><span>Receitas recebidas</span><strong id="sRevenue">R$ 0,00</strong></div>
+ </div>
+ <div class="tabs" id="tabs">
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button>
+ </div>
+ <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
+  <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
+  <div><div class="muted">Receitas previstas</div><h2 id="revenueExpected">R$ 0,00</h2></div>
+  <div><div class="muted">Próximos vencimentos</div><div id="dueList" class="muted">Nenhuma conta cadastrada.</div></div>
+  <div><div class="muted">Resultado recebido menos despesas lançadas</div><h2 id="result">R$ 0,00</h2></div>
+ </div></section>
+ <section id="budget" class="panel tabpane hidden"><h2>Orçamento da safra</h2><div class="grid formgrid">
+  <div class="field wide"><label>Valor total do orçamento (R$)</label><input id="budgetAmount" type="number" min="0" step=".01" placeholder="Ex.: 2000000"></div>
+ </div><div class="actions"><button id="saveBudget">Salvar orçamento</button></div><p class="muted" id="budgetMsg"></p></section>
+ <section id="purchases" class="tabpane hidden"><div class="grid layout">
+  <div class="panel"><h2>Nova compra ou despesa</h2><div class="grid formgrid">
+   <div class="field"><label>Empresa / fornecedor</label><select id="purchaseSupplier"></select></div>
+   <div class="field"><label>Categoria</label><select id="category"><option>Fertilizantes</option><option>Sementes</option><option>Defensivos</option><option>Combustíveis e lubrificantes</option><option>Peças e manutenção</option><option>Funcionários</option><option>Financiamentos</option><option>Alimentação</option><option>Outras despesas</option></select></div>
+   <div class="field wide"><label>Descrição do produto ou despesa</label><input id="description" placeholder="Ex.: Fertilizante 08-40-00"></div>
+   <div class="field"><label>Quantidade</label><input id="quantity" type="number" min="0" step=".001" placeholder="Ex.: 500"></div>
+   <div class="field"><label>Unidade</label><select id="unit"><option value="sacas">Sacas</option><option value="kg">Kg</option><option value="t">Toneladas</option><option value="L">Litros</option><option value="un">Unidades</option><option value="serviço">Serviço</option></select></div>
+   <div class="field"><label>Preço unitário (R$)</label><input id="unitPrice" type="number" min="0" step=".01" placeholder="0,00"></div>
+   <div class="field"><label>Valor total (R$)</label><input id="totalPrice" type="number" min="0" step=".01" placeholder="Calculado automaticamente"></div>
+   <div class="field"><label>Data da compra</label><input id="purchaseDate" type="date"></div>
+   <div class="field"><label>Vencimento inicial</label><input id="firstDue" type="date"></div>
+   <div class="field"><label>Quantidade de parcelas</label><input id="installments" type="number" min="1" max="120" value="1"></div>
+   <div class="field"><label>Observação</label><input id="purchaseNote" placeholder="Opcional"></div>
+  </div><div class="actions"><button id="savePurchase">Salvar compra</button></div><p id="purchaseMsg" class="muted"></p></div>
+  <div class="panel"><h2>Últimas compras</h2><div id="purchaseList" class="tablewrap"><div class="empty">Nenhuma compra nesta safra.</div></div></div>
+ </div></section>
+ <section id="payables" class="panel tabpane hidden"><h2>Contas a pagar</h2><div id="payablesList" class="tablewrap"><div class="empty">Nenhuma conta cadastrada.</div></div></section>
+ <section id="revenues" class="tabpane hidden"><div class="grid layout">
+  <div class="panel"><h2>Nova receita</h2><div class="grid formgrid">
+   <div class="field wide"><label>Descrição</label><input id="revDescription" placeholder="Ex.: Venda de soja"></div>
+   <div class="field"><label>Empresa compradora</label><input id="buyer" placeholder="Nome da empresa"></div>
+   <div class="field"><label>Quantidade (sacas)</label><input id="revQuantity" type="number" min="0" step=".01"></div>
+   <div class="field"><label>Valor por saca (R$)</label><input id="revUnit" type="number" min="0" step=".01"></div>
+   <div class="field"><label>Valor total (R$)</label><input id="revTotal" type="number" min="0" step=".01"></div>
+   <div class="field"><label>Data prevista</label><input id="revExpectedDate" type="date"></div>
+   <div class="field"><label>Data recebida</label><input id="revReceivedDate" type="date"></div>
+  </div><div class="actions"><button id="saveRevenue">Salvar receita</button></div><p id="revenueMsg" class="muted"></p></div>
+  <div class="panel"><h2>Receitas lançadas</h2><div id="revenueList" class="tablewrap"><div class="empty">Nenhuma receita nesta safra.</div></div></div>
+ </div></section>
+ <section id="suppliers" class="tabpane hidden"><div class="grid layout">
+  <div class="panel"><h2>Cadastrar empresa</h2><label>Nome da empresa</label><input id="supplierName" placeholder="Nome do fornecedor"><div class="actions"><button id="saveSupplier">Cadastrar</button></div><p id="supplierMsg" class="muted"></p></div>
+  <div class="panel"><h2>Empresas cadastradas</h2><div id="supplierList" class="tablewrap"><div class="empty">Nenhuma empresa cadastrada.</div></div></div>
+ </div></section>
+</main>
+<script>
+const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
+const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
+const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[];
+const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const season=()=>$("seasonSelect").value;
+function seasons(){let a=[];for(let y=2026;y<=2035;y++){a.push({id:`${y}/${y+1}-verao`,label:`Safra de verão ${y}/${y+1}`},{id:`${y+1}-safrinha`,label:`Safrinha ${y+1}`})}return a}
+function msg(id,t){$(id).textContent=t}
+async function auth(){if(!configured){$("authMsg").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo index.html e execute o SQL antes de entrar.";return}
+ const {data,error}=await db.auth.getSession();if(error)msg("authMsg",error.message);if(data.session){user=data.session.user;showApp()}else{$("authView").classList.remove("hidden")}}
+$("loginBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Acessando...");if(!error){user=(await db.auth.getUser()).data.user;showApp()}};
+$("signupBtn").onclick=async()=>{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Conta criada. Verifique seu e-mail se a confirmação estiver habilitada.")};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
+async function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userArea").textContent=user.email; $("seasonSelect").innerHTML=seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("");$("seasonSelect").value="2026/2027-verao";await loadAll()}
+$("seasonSelect").onchange=loadAll;
+$("tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));$("pageTitle").textContent=b.textContent});
+async function rows(table){const {data,error}=await db.from(table).select("*").eq("user_id",user.id);if(error)throw error;return data||[]}
+async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
+function current(arr){return arr.filter(x=>x.season===season())}
+function render(){let ps=current(purchases),pls=current(payables),rs=current(revenues),b=budgets.find(x=>x.season===season());let spent=ps.reduce((s,x)=>s+Number(x.total),0),open=pls.filter(x=>!x.paid).reduce((s,x)=>s+Number(x.amount),0),received=rs.filter(x=>x.received_date).reduce((s,x)=>s+Number(x.total),0),expected=rs.reduce((s,x)=>s+Number(x.total),0),budget=Number(b?.amount||0);
+$("sBudget").textContent=money(budget);$("sSpent").textContent=money(spent);$("sOpen").textContent=money(open);$("sRevenue").textContent=money(received);$("balance").textContent=money(budget-spent);$("revenueExpected").textContent=money(expected);$("result").textContent=money(received-spent);
+let due=pls.filter(x=>!x.paid).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,5);
+$("dueList").innerHTML=due.length?due.map(x=>`<div style="margin:5px 0">${esc(x.company_name)} · ${esc(x.description)} — <b>${money(x.amount)}</b><br><span class="small">${esc(x.due_date||"Sem data")}</span></div>`).join(""):"Nenhuma conta em aberto.";
+$("budgetAmount").value=b?.amount||"";
+$("purchaseSupplier").innerHTML='<option value="">Selecione</option>'+suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
+$("purchaseList").innerHTML=table(ps.map(x=>[esc(x.description),esc(x.company_name||"—"),money(x.total),esc(x.category)]),["Descrição","Empresa","Total","Categoria"]);
+$("payablesList").innerHTML=table(pls.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).map(x=>[esc(x.company_name),esc(x.description),money(x.amount),esc(x.due_date||"—"),x.paid?'<span class="pill">Pago</span>':'<span class="pill warn">Em aberto</span>',x.paid?"":`<button class="secondary" data-paid="${x.id}">Marcar pago</button>`]),["Empresa","Descrição","Valor","Vencimento","Situação","Ação"]);
+$("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Descrição","Comprador","Total","Previsto","Situação"]);
+$("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name)]),["Empresa"]);
+}
+function table(data,heads){if(!data.length)return '<div class="empty">Nenhum lançamento nesta safra.</div>';return `<table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${data.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
+$("saveBudget").onclick=async()=>{let amount=Number($("budgetAmount").value);if(!Number.isFinite(amount)||amount<0)return msg("budgetMsg","Informe um valor válido.");let {error}=await db.from("budgets").upsert({user_id:user.id,season:season(),amount},{onConflict:"user_id,season"});msg("budgetMsg",error?.message||"Orçamento salvo.");await loadAll()};
+$("unitPrice").oninput=$("quantity").oninput=()=>{$("totalPrice").value=(Number($("quantity").value)*Number($("unitPrice").value)||0).toFixed(2)};
+$("saveSupplier").onclick=async()=>{let name=$("supplierName").value.trim();if(!name)return msg("supplierMsg","Informe o nome da empresa.");let {error}=await db.from("suppliers").insert({user_id:user.id,name});msg("supplierMsg",error?.message||"Empresa cadastrada.");$("supplierName").value="";await loadAll()};
+$("savePurchase").onclick=async()=>{let desc=$("description").value.trim(),qty=Number($("quantity").value),unit=Number($("unitPrice").value),total=Number($("totalPrice").value);if(!desc||!Number.isFinite(total)||total<=0)return msg("purchaseMsg","Informe descrição e valor total válido.");let sup=suppliers.find(s=>s.id===$("purchaseSupplier").value),n=Math.max(1,Math.min(120,Number($("installments").value)||1));let purchase={user_id:user.id,season:season(),supplier_id:sup?.id||null,company_name:sup?.name||"Não informado",category:$("category").value,description:desc,quantity:qty||0,unit:$("unit").value,unit_price:unit||0,total,purchase_date:$("purchaseDate").value||null,note:$("purchaseNote").value||null};let {data,error}=await db.from("purchases").insert(purchase).select().single();if(error)return msg("purchaseMsg",error.message);let due=$("firstDue").value;let parts=Array.from({length:n},(_,i)=>({user_id:user.id,season:season(),purchase_id:data.id,company_name:purchase.company_name,description:desc+(n>1?` (${i+1}/${n})`:""),amount:Math.round((total/n)*100)/100,due_date:due?addMonths(due,i):null,paid:false}));let res=await db.from("payables").insert(parts);msg("purchaseMsg",res.error?.message||"Compra e parcelas salvas.");["description","quantity","unitPrice","totalPrice","purchaseDate","firstDue","purchaseNote"].forEach(id=>$(id).value="");$("installments").value=1;await loadAll()};
+function addMonths(date,n){let d=new Date(date+"T12:00:00Z");let day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);let last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+$("payablesList").addEventListener("click",async e=>{let b=e.target.closest("[data-paid]");if(!b)return;let {error}=await db.from("payables").update({paid:true,paid_date:new Date().toISOString().slice(0,10)}).eq("id",b.dataset.paid).eq("user_id",user.id);if(error)alert(error.message);await loadAll()});
+$("revUnit").oninput=$("revQuantity").oninput=()=>{$("revTotal").value=(Number($("revUnit").value)*Number($("revQuantity").value)||0).toFixed(2)};
+$("saveRevenue").onclick=async()=>{let total=Number($("revTotal").value),description=$("revDescription").value.trim();if(!description||total<=0)return msg("revenueMsg","Informe descrição e valor total.");let {error}=await db.from("revenues").insert({user_id:user.id,season:season(),description,buyer:$("buyer").value,quantity:Number($("revQuantity").value)||0,unit_price:Number($("revUnit").value)||0,total,expected_date:$("revExpectedDate").value||null,received_date:$("revReceivedDate").value||null});msg("revenueMsg",error?.message||"Receita salva.");["revDescription","buyer","revQuantity","revUnit","revTotal","revExpectedDate","revReceivedDate"].forEach(id=>$(id).value="");await loadAll()};
+if(configured){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
+</script></body></html>
