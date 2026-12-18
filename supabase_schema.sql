@@ -75,3 +75,36 @@ end $$;
 create index if not exists purchases_user_season_idx on public.purchases(user_id,season);
 create index if not exists payables_user_season_due_idx on public.payables(user_id,season,due_date);
 create index if not exists revenues_user_season_idx on public.revenues(user_id,season);
+
+-- Módulo independente de máquinas e manutenções
+create table if not exists public.machines (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ name text not null,
+ model text,
+ year integer,
+ current_hours numeric(12,1) not null default 0 check (current_hours >= 0),
+ notes text,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.maintenances (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ machine_id uuid not null references public.machines(id) on delete cascade,
+ service_date date not null,
+ service_hours numeric(12,1) not null check (service_hours >= 0),
+ service text not null,
+ items text,
+ cost numeric(14,2) not null default 0 check (cost >= 0),
+ next_hours numeric(12,1),
+ next_date date,
+ created_at timestamptz not null default now()
+);
+alter table public.machines enable row level security;
+alter table public.maintenances enable row level security;
+drop policy if exists "Users manage own machines" on public.machines;
+create policy "Users manage own machines" on public.machines for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own maintenances" on public.maintenances;
+create policy "Users manage own maintenances" on public.maintenances for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create index if not exists machines_user_idx on public.machines(user_id);
+create index if not exists maintenances_user_machine_date_idx on public.maintenances(user_id,machine_id,service_date desc);

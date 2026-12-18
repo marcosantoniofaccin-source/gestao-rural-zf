@@ -1,28 +1,21 @@
-# Gestão Rural Z&F — primeira versão
+GESTÃO RURAL Z&F — atualização com módulo de máquinas
 
-## O que já está preparado
-- Aplicação web responsiva para computador e celular.
-- Separação de safras de verão e safrinhas por ano.
-- Orçamento por safra, sem divisão por talhão.
-- Cadastro de fornecedores.
-- Lançamento de compras/despesas com categoria, quantidade, unidade, preço e total.
-- Geração de parcelas e vencimentos.
-- Contas a pagar e baixa de pagamento.
-- Receitas simples com comprador, quantidade, preço e datas.
-- Login por e-mail e senha, com dados separados por usuário via Row Level Security.
+O pacote mantém os módulos financeiros existentes e acrescenta a aba independente “Máquinas”.
 
-## Para colocar no ar
-1. Crie um projeto no Supabase.
-2. No painel do Supabase, abra SQL Editor e execute `supabase_schema.sql`.
-3. Em Project Settings > API, copie Project URL e a chave `anon`/publishable.
-4. Abra `index.html` e substitua:
-   - URL do projeto e chave pública Publishable já foram preenchidas no `index.html`.
-5. Publique os arquivos em um serviço de hospedagem estática HTTPS (por exemplo, Vercel ou Netlify).
-6. No Supabase Authentication, configure os endereços de redirecionamento do domínio publicado.
+Módulo Máquinas:
+- Cadastro de equipamento, modelo, ano, horímetro atual e observações.
+- Registro de manutenção com data, horímetro, serviço, produtos/peças e valor.
+- Previsão da próxima manutenção por horímetro e/ou data.
+- Histórico de manutenções por máquina e alertas: em dia, próxima (até 50 h ou 30 dias) e atrasada.
+- Ao registrar uma manutenção, o horímetro da máquina é atualizado para o maior valor informado.
+- Os dados de máquinas e manutenções ficam separados do financeiro e protegidos por usuário no Supabase (RLS).
 
-**Segurança:** use somente a chave pública anon/publishable no navegador. Nunca coloque a `service_role` key no HTML. As políticas RLS do SQL limitam cada usuário aos próprios registros.
+IMPORTANTE — atualizar o banco:
+1. Abra o projeto Supabase usado pelo aplicativo.
+2. Entre em SQL Editor > New query.
+3. Copie TODO o conteúdo do arquivo supabase_schema.sql atualizado e execute.
+   O script usa CREATE TABLE IF NOT EXISTS e cria somente as duas tabelas novas, sem apagar os dados financeiros existentes.
+4. Substitua os arquivos do site pelos arquivos deste pacote e publique/commit as alterações.
+5. Abra o aplicativo, entre na aba Máquinas e cadastre seus equipamentos.
 
-## Observações da versão inicial
-- Esta é a primeira versão funcional de interface e integração, ainda não publicada e ainda não conectada a um projeto Supabase.
-- Compras com parcelas geram contas a pagar de valores iguais; ajustes manuais de parcelas, edição/exclusão de lançamentos, relatórios avançados e exportação serão etapas seguintes.
-- A lista inicial de safras começa em 2026/2027 e pode ser ampliada no código.
+Não é necessário alterar URL ou chave Supabase já configuradas no index.html.

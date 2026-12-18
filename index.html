@@ -44,7 +44,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div class="stat"><span>Receitas recebidas</span><strong id="sRevenue">R$ 0,00</strong></div>
  </div>
  <div class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button>
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button>
  </div>
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
@@ -90,6 +90,29 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div class="panel"><h2>Cadastrar empresa</h2><label>Nome da empresa</label><input id="supplierName" placeholder="Nome do fornecedor"><div class="actions"><button id="saveSupplier">Cadastrar</button></div><p id="supplierMsg" class="muted"></p></div>
   <div class="panel"><h2>Empresas cadastradas</h2><div id="supplierList" class="tablewrap"><div class="empty">Nenhuma empresa cadastrada.</div></div></div>
  </div></section>
+ <section id="machines" class="tabpane hidden">
+  <div class="panel" style="margin-bottom:14px"><h2>Cadastro de máquinas</h2><div class="grid formgrid">
+   <div class="field"><label>Nome / identificação</label><input id="machineName" placeholder="Ex.: John Deere 9470 STS"></div>
+   <div class="field"><label>Marca e modelo</label><input id="machineModel" placeholder="Ex.: John Deere 9470 STS"></div>
+   <div class="field"><label>Ano</label><input id="machineYear" type="number" min="1950" max="2100" placeholder="Ex.: 2013"></div>
+   <div class="field"><label>Horímetro atual</label><input id="machineHours" type="number" min="0" step="0.1" placeholder="Ex.: 3250"></div>
+   <div class="field wide"><label>Observações</label><input id="machineNotes" placeholder="Opcional"></div>
+  </div><div class="actions"><button id="saveMachine">Cadastrar máquina</button></div><p id="machineMsg" class="muted"></p></div>
+  <div class="grid layout">
+   <div class="panel"><h2>Registrar manutenção</h2><div class="grid formgrid">
+    <div class="field wide"><label>Máquina</label><select id="maintenanceMachine"><option value="">Cadastre ou selecione uma máquina</option></select></div>
+    <div class="field"><label>Data da manutenção</label><input id="maintenanceDate" type="date"></div>
+    <div class="field"><label>Horímetro no serviço</label><input id="maintenanceHours" type="number" min="0" step="0.1"></div>
+    <div class="field wide"><label>Serviço realizado</label><input id="maintenanceService" placeholder="Ex.: Troca de óleo e filtros"></div>
+    <div class="field wide"><label>Produtos / peças utilizados</label><input id="maintenanceItems" placeholder="Ex.: Mobil 15W40, filtros... "></div>
+    <div class="field"><label>Valor gasto (R$)</label><input id="maintenanceCost" type="number" min="0" step=".01" placeholder="0,00"></div>
+    <div class="field"><label>Próxima manutenção (horímetro)</label><input id="maintenanceNextHours" type="number" min="0" step="0.1" placeholder="Ex.: 3500"></div>
+    <div class="field"><label>Data prevista da próxima</label><input id="maintenanceNextDate" type="date"></div>
+   </div><div class="actions"><button id="saveMaintenance">Salvar manutenção</button></div><p id="maintenanceMsg" class="muted"></p></div>
+   <div class="panel"><h2>Máquinas cadastradas</h2><div id="machineList" class="tablewrap"><div class="empty">Nenhuma máquina cadastrada.</div></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>Próximas manutenções e histórico</h2><p class="muted">Alertas calculados pelo horímetro atual e pela data prevista. Aviso de proximidade: até 50 horas ou 30 dias.</p><div id="maintenanceList" class="tablewrap"><div class="empty">Nenhuma manutenção cadastrada.</div></div></div>
+ </section>
  <section id="charts" class="panel tabpane hidden"><h2>Despesas por categoria</h2><p class="muted">Distribuição do valor das compras e despesas da safra selecionada.</p><div id="chartEmpty" class="empty hidden">Ainda não há compras nesta safra para gerar o gráfico.</div><div style="max-width:620px;margin:12px auto 22px;min-height:280px;position:relative"><canvas id="categoryChart" aria-label="Gráfico de pizza das despesas por categoria"></canvas></div><div id="categoryTotals" class="tablewrap"></div></section>
 </main>
 <script>
@@ -97,7 +120,7 @@ const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
 const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], categoryChart=null;
+let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], categoryChart=null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const season=()=>$("seasonSelect").value;
@@ -114,7 +137,7 @@ async function showApp(){$("authView").classList.add("hidden");$("appView").clas
 $("seasonSelect").onchange=()=>{syncSeasonFields();loadAll()};
 $("tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));$("pageTitle").textContent=b.textContent});
 async function rows(table){const {data,error}=await db.from(table).select("*").eq("user_id",user.id);if(error)throw error;return data||[]}
-async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
+async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets,machines,maintenances]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets"),rows("machines"),rows("maintenances")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
 function current(arr){return arr.filter(x=>x.season===season())}
 function render(){let ps=current(purchases),pls=current(payables),rs=current(revenues),b=budgets.find(x=>x.season===season());let spent=ps.reduce((s,x)=>s+Number(x.total),0),open=pls.filter(x=>!x.paid).reduce((s,x)=>s+Number(x.amount),0),received=rs.filter(x=>x.received_date).reduce((s,x)=>s+Number(x.total),0),expected=rs.reduce((s,x)=>s+Number(x.total),0),budget=Number(b?.amount||0);
 $("sBudget").textContent=money(budget);$("sSpent").textContent=money(spent);$("sOpen").textContent=money(open);$("sRevenue").textContent=money(received);$("balance").textContent=money(budget-spent);$("revenueExpected").textContent=money(expected);$("result").textContent=money(received-spent);
@@ -127,6 +150,7 @@ $("payablesList").innerHTML=table(pls.sort((a,b)=>String(a.due_date).localeCompa
 $("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Descrição","Comprador","Total","Previsto","Situação"]);
 const companyOpen={};payables.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
 renderCategoryChart(ps);
+ renderMachines();
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
 }
 function renderCategoryChart(seasonPurchases){
@@ -151,5 +175,16 @@ $("purchaseList").addEventListener("click",async e=>{let b=e.target.closest("[da
 $("payablesList").addEventListener("click",async e=>{let b=e.target.closest("[data-paid]");if(!b)return;let {error}=await db.from("payables").update({paid:true,paid_date:new Date().toISOString().slice(0,10)}).eq("id",b.dataset.paid).eq("user_id",user.id);if(error)alert(error.message);await loadAll()});
 $("revUnit").oninput=$("revQuantity").oninput=()=>{$("revTotal").value=(Number($("revUnit").value)*Number($("revQuantity").value)||0).toFixed(2)};
 $("saveRevenue").onclick=async()=>{let total=Number($("revTotal").value),description=$("revDescription").value.trim();if(!description||total<=0)return msg("revenueMsg","Informe descrição e valor total.");let {error}=await db.from("revenues").insert({user_id:user.id,season:$("revenueSeason").value,description,buyer:$("buyer").value,quantity:Number($("revQuantity").value)||0,unit_price:Number($("revUnit").value)||0,total,expected_date:$("revExpectedDate").value||null,received_date:$("revReceivedDate").value||null});msg("revenueMsg",error?.message||"Receita salva.");["revDescription","buyer","revQuantity","revUnit","revTotal","revExpectedDate","revReceivedDate"].forEach(id=>$(id).value="");await loadAll()};
+function renderMachines(){
+ const selected=$("maintenanceMachine").value;
+ $("maintenanceMachine").innerHTML='<option value="">Selecione a máquina</option>'+machines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+ if(machines.some(m=>m.id===selected))$("maintenanceMachine").value=selected;
+ $("machineList").innerHTML=machines.length?table(machines.map(m=>[`<strong>${esc(m.name)}</strong><br><span class="small">${esc(m.model||"")} ${m.year?"· "+esc(m.year):""}</span>`,`${Number(m.current_hours||0).toLocaleString("pt-BR")} h`,esc(m.notes||"—")]),["Máquina","Horímetro atual","Observações"]):'<div class="empty">Nenhuma máquina cadastrada.</div>';
+ const today=new Date().toISOString().slice(0,10);
+ const ordered=maintenances.slice().sort((a,b)=>String(b.service_date).localeCompare(String(a.service_date)));
+ $("maintenanceList").innerHTML=ordered.length?table(ordered.map(x=>{const m=machines.find(z=>z.id===x.machine_id);const hoursLeft=x.next_hours!=null&&m?Number(x.next_hours)-Number(m.current_hours||0):null;const daysLeft=x.next_date?Math.ceil((new Date(x.next_date+"T00:00:00")-new Date(today+"T00:00:00"))/86400000):null;let status='<span class="pill">Sem previsão</span>';if((hoursLeft!==null&&hoursLeft<=0)||(daysLeft!==null&&daysLeft<=0))status='<span class="pill bad">Atrasada</span>';else if((hoursLeft!==null&&hoursLeft<=50)||(daysLeft!==null&&daysLeft<=30))status='<span class="pill warn">Próxima</span>';else if(hoursLeft!==null||daysLeft!==null)status='<span class="pill">Em dia</span>';return [esc(m?.name||"Máquina removida"),esc(x.service_date||"—"),`${Number(x.service_hours||0).toLocaleString("pt-BR")} h`,esc(x.service),esc(x.items||"—"),money(x.cost),x.next_hours==null?"—":`${Number(x.next_hours).toLocaleString("pt-BR")} h`,esc(x.next_date||"—"),status] }),["Máquina","Data","Horas","Serviço","Produtos / peças","Valor","Próxima hora","Próxima data","Situação"]):'<div class="empty">Nenhuma manutenção cadastrada.</div>';
+}
+$("saveMachine").onclick=async()=>{const name=$("machineName").value.trim();if(!name)return msg("machineMsg","Informe o nome da máquina.");const {error}=await db.from("machines").insert({user_id:user.id,name,model:$("machineModel").value.trim()||null,year:Number($("machineYear").value)||null,current_hours:Number($("machineHours").value)||0,notes:$("machineNotes").value.trim()||null});if(error)return msg("machineMsg",error.message);["machineName","machineModel","machineYear","machineHours","machineNotes"].forEach(id=>$(id).value="");msg("machineMsg","Máquina cadastrada.");await loadAll()};
+$("saveMaintenance").onclick=async()=>{const machineId=$("maintenanceMachine").value,service=$("maintenanceService").value.trim(),date=$("maintenanceDate").value,hours=Number($("maintenanceHours").value);if(!machineId||!service||!date||!Number.isFinite(hours)||hours<0)return msg("maintenanceMsg","Informe máquina, data, horímetro e serviço realizado.");const payload={user_id:user.id,machine_id:machineId,service_date:date,service_hours:hours,service,items:$("maintenanceItems").value.trim()||null,cost:Number($("maintenanceCost").value)||0,next_hours:$("maintenanceNextHours").value===""?null:Number($("maintenanceNextHours").value),next_date:$("maintenanceNextDate").value||null};let {error}=await db.from("maintenances").insert(payload);if(error)return msg("maintenanceMsg",error.message);const {error:updateError}=await db.from("machines").update({current_hours:Math.max(hours,Number(machines.find(m=>m.id===machineId)?.current_hours||0))}).eq("id",machineId).eq("user_id",user.id);if(updateError)return msg("maintenanceMsg","Manutenção salva, mas não foi possível atualizar o horímetro: "+updateError.message);["maintenanceDate","maintenanceHours","maintenanceService","maintenanceItems","maintenanceCost","maintenanceNextHours","maintenanceNextDate"].forEach(id=>$(id).value="");msg("maintenanceMsg","Manutenção registrada e horímetro atualizado.");await loadAll()};
 if(configured){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
 </script></body></html>
