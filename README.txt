@@ -19,3 +19,6 @@ IMPORTANTE — atualizar o banco:
 5. Abra o aplicativo, entre na aba Máquinas e cadastre seus equipamentos.
 
 Não é necessário alterar URL ou chave Supabase já configuradas no index.html.
+
+
+Versão com gadgets na lateral: previsão do tempo de Pato Branco e cotação do dólar. Os preços de soja e milho foram removidos. Nenhuma alteração no banco de dados ou no SQL.
