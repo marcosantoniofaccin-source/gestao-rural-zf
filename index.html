@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestão Rural Z&F</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f4f6f3;--card:#fff;--ink:#1f2b22;--muted:#69766d;--line:#e1e8e2;--green:#236b43;--green2:#e8f2eb;--red:#a33c35;--amber:#93620c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -43,7 +44,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div class="stat"><span>Receitas recebidas</span><strong id="sRevenue">R$ 0,00</strong></div>
  </div>
  <div class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button>
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button>
  </div>
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
@@ -89,13 +90,14 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div class="panel"><h2>Cadastrar empresa</h2><label>Nome da empresa</label><input id="supplierName" placeholder="Nome do fornecedor"><div class="actions"><button id="saveSupplier">Cadastrar</button></div><p id="supplierMsg" class="muted"></p></div>
   <div class="panel"><h2>Empresas cadastradas</h2><div id="supplierList" class="tablewrap"><div class="empty">Nenhuma empresa cadastrada.</div></div></div>
  </div></section>
+ <section id="charts" class="panel tabpane hidden"><h2>Despesas por categoria</h2><p class="muted">Distribuição do valor das compras e despesas da safra selecionada.</p><div id="chartEmpty" class="empty hidden">Ainda não há compras nesta safra para gerar o gráfico.</div><div style="max-width:620px;margin:12px auto 22px;min-height:280px;position:relative"><canvas id="categoryChart" aria-label="Gráfico de pizza das despesas por categoria"></canvas></div><div id="categoryTotals" class="tablewrap"></div></section>
 </main>
 <script>
 const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
 const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[];
+let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], categoryChart=null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const season=()=>$("seasonSelect").value;
@@ -124,7 +126,20 @@ $("purchaseList").innerHTML=table(ps.map(x=>[esc(x.description),esc(x.company_na
 $("payablesList").innerHTML=table(pls.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).map(x=>[esc(x.company_name),esc(x.description),money(x.amount),esc(x.due_date||"—"),x.paid?'<span class="pill">Pago</span>':'<span class="pill warn">Em aberto</span>',x.paid?"":`<button class="secondary" data-paid="${x.id}">Marcar pago</button>`]),["Empresa","Descrição","Valor","Vencimento","Situação","Ação"]);
 $("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Descrição","Comprador","Total","Previsto","Situação"]);
 const companyOpen={};payables.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
+renderCategoryChart(ps);
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
+}
+function renderCategoryChart(seasonPurchases){
+ const totals={};
+ seasonPurchases.forEach(x=>{const category=String(x.category||"Outras despesas");totals[category]=(totals[category]||0)+Number(x.total||0)});
+ const labels=Object.keys(totals).sort((a,b)=>totals[b]-totals[a]);
+ const values=labels.map(k=>Math.round(totals[k]*100)/100);
+ const empty=!labels.length;
+ $("chartEmpty").classList.toggle("hidden",!empty);
+ $("categoryChart").parentElement.classList.toggle("hidden",empty);
+ if(categoryChart){categoryChart.destroy();categoryChart=null;}
+ if(!empty && window.Chart){categoryChart=new Chart($("categoryChart"),{type:"pie",data:{labels,datasets:[{data:values,borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:"bottom",labels:{padding:16}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${money(ctx.raw)}`}}}}});}
+ $("categoryTotals").innerHTML=empty?"":table(labels.map((label,i)=>[esc(label),money(values[i]),(values[i]/values.reduce((a,b)=>a+b,0)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"]),["Categoria","Total lançado","Participação"]);
 }
 function table(data,heads){if(!data.length)return '<div class="empty">Nenhum lançamento nesta safra.</div>';return `<table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${data.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
 $("saveBudget").onclick=async()=>{let amount=Number($("budgetAmount").value);if(!Number.isFinite(amount)||amount<0)return msg("budgetMsg","Informe um valor válido.");let {error}=await db.from("budgets").upsert({user_id:user.id,season:season(),amount},{onConflict:"user_id,season"});msg("budgetMsg",error?.message||"Orçamento salvo.");await loadAll()};
