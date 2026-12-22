@@ -108,3 +108,39 @@ drop policy if exists "Users manage own maintenances" on public.maintenances;
 create policy "Users manage own maintenances" on public.maintenances for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create index if not exists machines_user_idx on public.machines(user_id);
 create index if not exists maintenances_user_machine_date_idx on public.maintenances(user_id,machine_id,service_date desc);
+
+
+-- Módulo de talhões e diário de aplicações (sem alterar os registros existentes)
+create table if not exists public.plots (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ name text not null,
+ area numeric(12,3) not null check (area > 0),
+ area_unit text not null default 'alq' check (area_unit in ('alq','ha')),
+ notes text,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.field_applications (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ plot_id uuid not null references public.plots(id) on delete cascade,
+ application_date date not null,
+ crop text not null,
+ product text not null,
+ dose numeric(14,4) check (dose is null or dose >= 0),
+ dose_unit text,
+ total_quantity numeric(14,3) check (total_quantity is null or total_quantity >= 0),
+ total_unit text,
+ machine_id uuid references public.machines(id) on delete set null,
+ notes text,
+ created_at timestamptz not null default now()
+);
+alter table public.plots enable row level security;
+alter table public.field_applications enable row level security;
+drop policy if exists "Users manage own plots" on public.plots;
+create policy "Users manage own plots" on public.plots for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own field applications" on public.field_applications;
+create policy "Users manage own field applications" on public.field_applications for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create index if not exists plots_user_name_idx on public.plots(user_id,name);
+create index if not exists field_applications_user_date_idx on public.field_applications(user_id,application_date desc);
+create index if not exists field_applications_user_plot_date_idx on public.field_applications(user_id,plot_id,application_date desc);

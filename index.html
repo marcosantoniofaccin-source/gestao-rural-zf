@@ -59,7 +59,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   </section>
  </div>
  <div class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button>
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button>
  </div>
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
@@ -128,6 +128,31 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   </div>
   <div class="panel" style="margin-top:14px"><h2>Próximas manutenções e histórico da máquina selecionada</h2><p class="muted">Alertas calculados pelo horímetro atual e pela data prevista. Aviso de proximidade: até 50 horas ou 30 dias.</p><div id="maintenanceList" class="tablewrap"><div class="empty">Selecione uma máquina nas subabas acima.</div></div></div>
  </section>
+ <section id="applications" class="tabpane hidden">
+  <div class="grid layout">
+   <div class="panel"><h2>Cadastro de talhões</h2><p class="muted">Cadastre os pedaços da propriedade para vincular o diário de aplicações.</p><div class="grid formgrid">
+    <div class="field"><label>Nome do talhão</label><input id="plotName" placeholder="Ex.: Sede, Baixada, Capão"></div>
+    <div class="field"><label>Área</label><input id="plotArea" type="number" min="0" step="0.01" placeholder="Ex.: 8"></div>
+    <div class="field"><label>Unidade da área</label><select id="plotAreaUnit"><option value="alq">Alqueires</option><option value="ha">Hectares</option></select></div>
+    <div class="field"><label>Observações</label><input id="plotNotes" placeholder="Opcional"></div>
+   </div><div class="actions"><button id="savePlot">Cadastrar talhão</button></div><p id="plotMsg" class="muted"></p>
+    <h2 style="margin-top:20px">Talhões cadastrados</h2><div id="plotList" class="tablewrap"><div class="empty">Nenhum talhão cadastrado.</div></div>
+   </div>
+   <div class="panel"><h2>Registrar aplicação</h2><div class="grid formgrid">
+    <div class="field"><label>Data da aplicação</label><input id="applicationDate" type="date"></div>
+    <div class="field"><label>Talhão</label><select id="applicationPlot"><option value="">Cadastre um talhão</option></select></div>
+    <div class="field"><label>Cultura</label><select id="applicationCrop"><option>Soja</option><option>Milho</option><option>Feijão</option><option>Trigo</option><option>Outra</option></select></div>
+    <div class="field"><label>Máquina utilizada</label><select id="applicationMachine"><option value="">Não informado</option></select></div>
+    <div class="field wide"><label>Produto / mistura</label><input id="applicationProduct" placeholder="Ex.: Fungicida, inseticida ou mistura"></div>
+    <div class="field"><label>Dose</label><input id="applicationDose" type="number" min="0" step="0.001" placeholder="Ex.: 0,5"></div>
+    <div class="field"><label>Unidade da dose</label><select id="applicationDoseUnit"><option value="L/ha">L/ha</option><option value="mL/ha">mL/ha</option><option value="kg/ha">kg/ha</option><option value="g/ha">g/ha</option><option value="L/alq">L/alq</option><option value="mL/alq">mL/alq</option><option value="kg/alq">kg/alq</option><option value="g/alq">g/alq</option><option value="Outra">Outra</option></select></div>
+    <div class="field"><label>Quantidade total utilizada</label><input id="applicationTotal" type="number" min="0" step="0.001" placeholder="Opcional"></div>
+    <div class="field"><label>Unidade total</label><select id="applicationTotalUnit"><option>L</option><option>kg</option><option>mL</option><option>g</option><option>un</option></select></div>
+    <div class="field wide"><label>Observações</label><input id="applicationNotes" placeholder="Condições, vento, pressão, operador etc."></div>
+   </div><div class="actions"><button id="saveApplication">Salvar aplicação</button></div><p id="applicationMsg" class="muted"></p></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>Diário de aplicações</h2><div class="grid formgrid"><div class="field"><label>Filtrar por talhão</label><select id="applicationFilter"><option value="">Todos os talhões</option></select></div><div class="field"><label>Filtrar por cultura</label><select id="applicationCropFilter"><option value="">Todas as culturas</option><option>Soja</option><option>Milho</option><option>Feijão</option><option>Trigo</option><option>Outra</option></select></div></div><div id="applicationList" class="tablewrap" style="margin-top:12px"><div class="empty">Nenhuma aplicação registrada.</div></div></div>
+ </section>
  <section id="charts" class="panel tabpane hidden"><h2>Despesas por categoria</h2><p class="muted">Distribuição do valor das compras e despesas da safra selecionada.</p><div id="chartEmpty" class="empty hidden">Ainda não há compras nesta safra para gerar o gráfico.</div><div style="max-width:620px;margin:12px auto 22px;min-height:280px;position:relative"><canvas id="categoryChart" aria-label="Gráfico de pizza das despesas por categoria"></canvas></div><div id="categoryTotals" class="tablewrap"></div></section>
 </main>
 <script>
@@ -135,7 +160,7 @@ const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
 const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], categoryChart=null, selectedMachineId=null;
+let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], plots=[], fieldApplications=[], categoryChart=null, selectedMachineId=null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const season=()=>$("seasonSelect").value;
@@ -152,7 +177,7 @@ async function showApp(){$("authView").classList.add("hidden");$("appView").clas
 $("seasonSelect").onchange=()=>{syncSeasonFields();loadAll()};
 $("tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));$("pageTitle").textContent=b.textContent});
 async function rows(table){const {data,error}=await db.from(table).select("*").eq("user_id",user.id);if(error)throw error;return data||[]}
-async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets,machines,maintenances]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets"),rows("machines"),rows("maintenances")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
+async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets,machines,maintenances,plots,fieldApplications]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets"),rows("machines"),rows("maintenances"),rows("plots"),rows("field_applications")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
 function current(arr){return arr.filter(x=>x.season===season())}
 function render(){let ps=current(purchases),pls=current(payables),rs=current(revenues),b=budgets.find(x=>x.season===season());let spent=ps.reduce((s,x)=>s+Number(x.total),0),open=pls.filter(x=>!x.paid).reduce((s,x)=>s+Number(x.amount),0),received=rs.filter(x=>x.received_date).reduce((s,x)=>s+Number(x.total),0),expected=rs.reduce((s,x)=>s+Number(x.total),0),budget=Number(b?.amount||0);
 $("sBudget").textContent=money(budget);$("sSpent").textContent=money(spent);$("sOpen").textContent=money(open);$("sRevenue").textContent=money(received);$("balance").textContent=money(budget-spent);$("revenueExpected").textContent=money(expected);$("result").textContent=money(received-spent);
@@ -166,6 +191,7 @@ $("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—
 const companyOpen={};payables.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
 renderCategoryChart(ps);
  renderMachines();
+ renderApplications();
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
 }
 function renderCategoryChart(seasonPurchases){
@@ -207,6 +233,29 @@ function renderMachines(){
 $("machineTabs").addEventListener("click",e=>{const b=e.target.closest("[data-machine-tab]");if(!b)return;selectedMachineId=b.dataset.machineTab;$("maintenanceMachine").value=selectedMachineId;renderMachines()});
 $("saveMachine").onclick=async()=>{const name=$("machineName").value.trim();if(!name)return msg("machineMsg","Informe o nome da máquina.");const {error}=await db.from("machines").insert({user_id:user.id,name,model:$("machineModel").value.trim()||null,year:Number($("machineYear").value)||null,current_hours:Number($("machineHours").value)||0,notes:$("machineNotes").value.trim()||null});if(error)return msg("machineMsg",error.message);["machineName","machineModel","machineYear","machineHours","machineNotes"].forEach(id=>$(id).value="");msg("machineMsg","Máquina cadastrada.");await loadAll();selectedMachineId=machines.find(m=>m.name===name)?.id||selectedMachineId;renderMachines()};
 $("saveMaintenance").onclick=async()=>{const machineId=$("maintenanceMachine").value,service=$("maintenanceService").value.trim(),date=$("maintenanceDate").value,hours=Number($("maintenanceHours").value);if(!machineId||!service||!date||!Number.isFinite(hours)||hours<0)return msg("maintenanceMsg","Informe máquina, data, horímetro e serviço realizado.");const payload={user_id:user.id,machine_id:machineId,service_date:date,service_hours:hours,service,items:$("maintenanceItems").value.trim()||null,cost:Number($("maintenanceCost").value)||0,next_hours:$("maintenanceNextHours").value===""?null:Number($("maintenanceNextHours").value),next_date:$("maintenanceNextDate").value||null};let {error}=await db.from("maintenances").insert(payload);if(error)return msg("maintenanceMsg",error.message);const {error:updateError}=await db.from("machines").update({current_hours:Math.max(hours,Number(machines.find(m=>m.id===machineId)?.current_hours||0))}).eq("id",machineId).eq("user_id",user.id);if(updateError)return msg("maintenanceMsg","Manutenção salva, mas não foi possível atualizar o horímetro: "+updateError.message);["maintenanceDate","maintenanceHours","maintenanceService","maintenanceItems","maintenanceCost","maintenanceNextHours","maintenanceNextDate"].forEach(id=>$(id).value="");msg("maintenanceMsg","Manutenção registrada e horímetro atualizado.");selectedMachineId=machineId;await loadAll();renderMachines()};
+// Talhões e diário de aplicações.
+function renderApplications(){
+ const sortedPlots=plots.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ const plotOptions='<option value="">Selecione o talhão</option>'+sortedPlots.map(p=>`<option value="${p.id}">${esc(p.name)} · ${Number(p.area||0).toLocaleString('pt-BR')} ${esc(p.area_unit||'alq')}</option>`).join('');
+ $('applicationPlot').innerHTML=plotOptions;
+ const oldFilter=$('applicationFilter').value;
+ $('applicationFilter').innerHTML='<option value="">Todos os talhões</option>'+sortedPlots.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+ if(plots.some(p=>p.id===oldFilter))$('applicationFilter').value=oldFilter;
+ const oldMachine=$('applicationMachine').value;
+ $('applicationMachine').innerHTML='<option value="">Não informado</option>'+machines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
+ if(machines.some(m=>m.id===oldMachine))$('applicationMachine').value=oldMachine;
+ $('plotList').innerHTML=sortedPlots.length?table(sortedPlots.map(p=>[esc(p.name),`${Number(p.area||0).toLocaleString('pt-BR')} ${esc(p.area_unit||'alq')}`,esc(p.notes||'—'),`<button class="danger" data-delete-plot="${p.id}">Excluir</button>`]),['Talhão','Área','Observações','Ação']):'<div class="empty">Nenhum talhão cadastrado.</div>';
+ let items=fieldApplications.slice().sort((a,b)=>String(b.application_date).localeCompare(String(a.application_date)));
+ if($('applicationFilter').value)items=items.filter(a=>a.plot_id===$('applicationFilter').value);
+ if($('applicationCropFilter').value)items=items.filter(a=>a.crop===$('applicationCropFilter').value);
+ $('applicationList').innerHTML=items.length?table(items.map(a=>{const p=plots.find(x=>x.id===a.plot_id),m=machines.find(x=>x.id===a.machine_id);return [esc(a.application_date||'—'),esc(p?.name||'Talhão removido'),esc(a.crop||'—'),esc(a.product||'—'),a.dose==null?'—':`${Number(a.dose).toLocaleString('pt-BR')} ${esc(a.dose_unit||'')}`,a.total_quantity==null?'—':`${Number(a.total_quantity).toLocaleString('pt-BR')} ${esc(a.total_unit||'')}`,esc(m?.name||'—'),esc(a.notes||'—'),`<button class="danger" data-delete-application="${a.id}">Excluir</button>`]}),['Data','Talhão','Cultura','Produto','Dose','Qtd. total','Máquina','Observações','Ação']):'<div class="empty">Nenhuma aplicação encontrada com esses filtros.</div>';
+}
+$('savePlot').onclick=async()=>{const name=$('plotName').value.trim(),area=Number($('plotArea').value);if(!name||!Number.isFinite(area)||area<=0)return msg('plotMsg','Informe o nome e uma área maior que zero.');const {error}=await db.from('plots').insert({user_id:user.id,name,area,area_unit:$('plotAreaUnit').value,notes:$('plotNotes').value.trim()||null});if(error)return msg('plotMsg',error.message);['plotName','plotArea','plotNotes'].forEach(id=>$(id).value='');msg('plotMsg','Talhão cadastrado.');await loadAll()};
+$('saveApplication').onclick=async()=>{const plotId=$('applicationPlot').value,date=$('applicationDate').value,product=$('applicationProduct').value.trim(),dose=$('applicationDose').value===''?null:Number($('applicationDose').value),total=$('applicationTotal').value===''?null:Number($('applicationTotal').value);if(!plotId||!date||!product)return msg('applicationMsg','Informe data, talhão e produto.');if(dose!==null&&(!Number.isFinite(dose)||dose<0)||total!==null&&(!Number.isFinite(total)||total<0))return msg('applicationMsg','Confira a dose e a quantidade total.');const payload={user_id:user.id,plot_id:plotId,application_date:date,crop:$('applicationCrop').value,product,dose,dose_unit:$('applicationDoseUnit').value,total_quantity:total,total_unit:$('applicationTotalUnit').value,machine_id:$('applicationMachine').value||null,notes:$('applicationNotes').value.trim()||null};const {error}=await db.from('field_applications').insert(payload);if(error)return msg('applicationMsg',error.message);['applicationProduct','applicationDose','applicationTotal','applicationNotes'].forEach(id=>$(id).value='');msg('applicationMsg','Aplicação registrada no diário.');await loadAll()};
+$('applicationFilter').onchange=renderApplications;$('applicationCropFilter').onchange=renderApplications;
+$('plotList').addEventListener('click',async e=>{const b=e.target.closest('[data-delete-plot]');if(!b)return;if(!confirm('Excluir este talhão? As aplicações vinculadas também serão excluídas.'))return;const {error}=await db.from('plots').delete().eq('id',b.dataset.deletePlot).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()});
+$('applicationList').addEventListener('click',async e=>{const b=e.target.closest('[data-delete-application]');if(!b)return;if(!confirm('Excluir este registro de aplicação?'))return;const {error}=await db.from('field_applications').delete().eq('id',b.dataset.deleteApplication).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()});
+$('applicationDate').value=new Date().toISOString().slice(0,10);
 // Gadgets de clima e mercado: independentes dos lançamentos financeiros.
 const weatherCodeText=code=>({0:'Céu limpo',1:'Predomínio de sol',2:'Parcialmente nublado',3:'Nublado',45:'Neblina',48:'Neblina',51:'Garoa fraca',53:'Garoa',55:'Garoa forte',61:'Chuva fraca',63:'Chuva',65:'Chuva forte',71:'Neve fraca',73:'Neve',75:'Neve forte',80:'Pancadas fracas',81:'Pancadas',82:'Pancadas fortes',95:'Trovoadas',96:'Trovoadas e granizo',99:'Trovoadas e granizo'})[code]||'Condição variável';
 function fmtDay(date){return new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}
