@@ -59,7 +59,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   </section>
  </div>
  <div class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button><button data-tab="harvest">🌾 Cargas da colheita</button>
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button><button data-tab="harvest">🌾 Cargas da colheita</button><button data-tab="soy">🌱 Contas em soja</button>
  </div>
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
@@ -153,6 +153,27 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   </div>
   <div class="panel" style="margin-top:14px"><h2>Diário de aplicações</h2><div class="grid formgrid"><div class="field"><label>Filtrar por talhão</label><select id="applicationFilter"><option value="">Todos os talhões</option></select></div><div class="field"><label>Filtrar por cultura</label><select id="applicationCropFilter"><option value="">Todas as culturas</option><option>Soja</option><option>Milho</option><option>Feijão</option><option>Trigo</option><option>Outra</option></select></div></div><div id="applicationList" class="tablewrap" style="margin-top:12px"><div class="empty">Nenhuma aplicação registrada.</div></div></div>
  </section>
+ <section id="soy" class="tabpane hidden">
+  <div class="grid layout">
+   <div class="panel"><h2>Nova conta em soja</h2><div class="grid formgrid">
+    <div class="field"><label>Tipo da obrigação</label><select id="soyType"><option>Arrendamento</option><option>Barter</option><option>Outro</option></select></div>
+    <div class="field"><label>Safra</label><select id="soySeason"></select></div>
+    <div class="field wide"><label>Para quem é a conta</label><input id="soyCounterparty" placeholder="Nome do proprietário ou empresa"></div>
+    <div class="field wide"><label>Descrição</label><input id="soyDescription" placeholder="Ex.: Arrendamento da área"></div>
+    <div class="field"><label>Quantidade (sacas de soja)</label><input id="soySacks" type="number" min="0.01" step="0.01" placeholder="Ex.: 250"></div>
+    <div class="field"><label>Vencimento / entrega</label><input id="soyDueDate" type="date"></div>
+    <div class="field wide"><label>Talhão (opcional)</label><select id="soyPlot"><option value="">Não vincular a um talhão</option></select></div>
+    <div class="field wide"><label>Observações</label><input id="soyNotes" placeholder="Opcional"></div>
+   </div><div class="actions"><button id="saveSoyObligation">Salvar conta em soja</button></div><p id="soyMsg" class="muted"></p></div>
+   <div class="panel"><h2>Resumo das contas em soja</h2><div class="grid formgrid">
+    <div><span class="muted">Total de obrigações</span><h2 id="soyTotalSacks">0 sc</h2></div>
+    <div><span class="muted">Em aberto</span><h2 id="soyOpenSacks">0 sc</h2></div>
+    <div><span class="muted">Já pagas / entregues</span><h2 id="soyPaidSacks">0 sc</h2></div>
+    <div><span class="muted">Quantidade de contas</span><h2 id="soyCount">0</h2></div>
+   </div><p class="muted">Este controle é separado das despesas em reais. O barter de 1.512 sacas aparece aqui sem ser somado novamente ao financeiro.</p></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>Contas em soja da safra selecionada</h2><div id="soyObligationList" class="tablewrap"><div class="empty">Nenhuma conta cadastrada.</div></div></div>
+ </section>
  <section id="harvest" class="tabpane hidden">
   <div class="grid layout">
    <div class="panel"><h2>Registrar carga de soja</h2><div class="grid formgrid">
@@ -182,7 +203,7 @@ const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
 const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], plots=[], fieldApplications=[], harvestLoads=[], categoryChart=null, selectedMachineId=null;
+let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], plots=[], fieldApplications=[], harvestLoads=[], soyObligations=[], categoryChart=null, selectedMachineId=null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const season=()=>$("seasonSelect").value;
@@ -200,7 +221,7 @@ async function showApp(){$("authView").classList.add("hidden");$("appView").clas
 $("seasonSelect").onchange=()=>{syncSeasonFields();loadAll()};
 $("tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));$("pageTitle").textContent=b.textContent});
 async function rows(table){const {data,error}=await db.from(table).select("*").eq("user_id",user.id);if(error)throw error;return data||[]}
-async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets,machines,maintenances,plots,fieldApplications,harvestLoads]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets"),rows("machines"),rows("maintenances"),rows("plots"),rows("field_applications"),rows("harvest_loads")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
+async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,revenues,budgets,machines,maintenances,plots,fieldApplications,harvestLoads,soyObligations]=await Promise.all([rows("suppliers"),rows("purchases"),rows("payables"),rows("revenues"),rows("budgets"),rows("machines"),rows("maintenances"),rows("plots"),rows("field_applications"),rows("harvest_loads"),rows("soy_obligations")]);render()}catch(e){alert("Não foi possível carregar os dados: "+e.message)}}
 function current(arr){return arr.filter(x=>x.season===season())}
 function render(){let ps=current(purchases),pls=current(payables),rs=current(revenues),b=budgets.find(x=>x.season===season());let spent=ps.reduce((s,x)=>s+Number(x.total),0),open=pls.filter(x=>!x.paid).reduce((s,x)=>s+Number(x.amount),0),received=rs.filter(x=>x.received_date).reduce((s,x)=>s+Number(x.total),0),expected=rs.reduce((s,x)=>s+Number(x.total),0),budget=Number(b?.amount||0);
 $("sBudget").textContent=money(budget);$("sSpent").textContent=money(spent);$("sOpen").textContent=money(open);$("sRevenue").textContent=money(received);$("balance").textContent=money(budget-spent);$("revenueExpected").textContent=money(expected);$("result").textContent=money(received-spent);
@@ -216,6 +237,7 @@ renderCategoryChart(ps);
  renderMachines();
  renderApplications();
  renderHarvestLoads();
+ renderSoyObligations();
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
 }
 function renderCategoryChart(seasonPurchases){
@@ -257,6 +279,19 @@ function renderMachines(){
 $("machineTabs").addEventListener("click",e=>{const b=e.target.closest("[data-machine-tab]");if(!b)return;selectedMachineId=b.dataset.machineTab;$("maintenanceMachine").value=selectedMachineId;renderMachines()});
 $("saveMachine").onclick=async()=>{const name=$("machineName").value.trim();if(!name)return msg("machineMsg","Informe o nome da máquina.");const {error}=await db.from("machines").insert({user_id:user.id,name,model:$("machineModel").value.trim()||null,year:Number($("machineYear").value)||null,current_hours:Number($("machineHours").value)||0,notes:$("machineNotes").value.trim()||null});if(error)return msg("machineMsg",error.message);["machineName","machineModel","machineYear","machineHours","machineNotes"].forEach(id=>$(id).value="");msg("machineMsg","Máquina cadastrada.");await loadAll();selectedMachineId=machines.find(m=>m.name===name)?.id||selectedMachineId;renderMachines()};
 $("saveMaintenance").onclick=async()=>{const machineId=$("maintenanceMachine").value,service=$("maintenanceService").value.trim(),date=$("maintenanceDate").value,hours=Number($("maintenanceHours").value);if(!machineId||!service||!date||!Number.isFinite(hours)||hours<0)return msg("maintenanceMsg","Informe máquina, data, horímetro e serviço realizado.");const payload={user_id:user.id,machine_id:machineId,service_date:date,service_hours:hours,service,items:$("maintenanceItems").value.trim()||null,cost:Number($("maintenanceCost").value)||0,next_hours:$("maintenanceNextHours").value===""?null:Number($("maintenanceNextHours").value),next_date:$("maintenanceNextDate").value||null};let {error}=await db.from("maintenances").insert(payload);if(error)return msg("maintenanceMsg",error.message);const {error:updateError}=await db.from("machines").update({current_hours:Math.max(hours,Number(machines.find(m=>m.id===machineId)?.current_hours||0))}).eq("id",machineId).eq("user_id",user.id);if(updateError)return msg("maintenanceMsg","Manutenção salva, mas não foi possível atualizar o horímetro: "+updateError.message);["maintenanceDate","maintenanceHours","maintenanceService","maintenanceItems","maintenanceCost","maintenanceNextHours","maintenanceNextDate"].forEach(id=>$(id).value="");msg("maintenanceMsg","Manutenção registrada e horímetro atualizado.");selectedMachineId=machineId;await loadAll();renderMachines()};
+// Controle de obrigações liquidadas em sacas de soja.
+function renderSoyObligations(){
+ const items=soyObligations.filter(x=>x.season===season()).sort((a,b)=>String(a.due_date||'9999-12-31').localeCompare(String(b.due_date||'9999-12-31')));
+ $('soySeason').innerHTML=seasonOptions();$('soySeason').value=season();
+ const oldPlot=$('soyPlot').value;$('soyPlot').innerHTML='<option value="">Não vincular a um talhão</option>'+plots.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(plots.some(p=>p.id===oldPlot))$('soyPlot').value=oldPlot;
+ const total=items.reduce((s,x)=>s+Number(x.quantity_sacks||0),0),paid=items.filter(x=>x.paid).reduce((s,x)=>s+Number(x.quantity_sacks||0),0);
+ $('soyTotalSacks').textContent=total.toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyOpenSacks').textContent=(total-paid).toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyPaidSacks').textContent=paid.toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyCount').textContent=items.length.toLocaleString('pt-BR');
+ $('soyObligationList').innerHTML=items.length?table(items.map(x=>{const p=plots.find(z=>z.id===x.plot_id);return [esc(x.obligation_type),esc(x.counterparty),esc(x.description),esc(p?.name||'—'),Number(x.quantity_sacks).toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc',esc(x.due_date||'—'),x.paid?'<span class="pill">Paga / entregue</span>':'<span class="pill warn">Em aberto</span>',x.paid?'':`<button class="secondary" data-soy-paid="${x.id}">Marcar entregue</button>`,`<button class="danger" data-soy-delete="${x.id}">Excluir</button>`]}),['Tipo','Credor','Descrição','Talhão','Quantidade','Vencimento','Situação','Ação','']);
+}
+$('saveSoyObligation').onclick=async()=>{const type=$('soyType').value,seasonValue=$('soySeason').value,counterparty=$('soyCounterparty').value.trim(),description=$('soyDescription').value.trim(),sacks=Number($('soySacks').value);if(!counterparty||!description||!Number.isFinite(sacks)||sacks<=0)return msg('soyMsg','Informe o credor, a descrição e a quantidade de sacas.');const payload={user_id:user.id,season:seasonValue,obligation_type:type,counterparty,description,quantity_sacks:sacks,due_date:$('soyDueDate').value||null,plot_id:$('soyPlot').value||null,notes:$('soyNotes').value.trim()||null};const {error}=await db.from('soy_obligations').insert(payload);if(error)return msg('soyMsg',error.message);['soyCounterparty','soyDescription','soySacks','soyDueDate','soyNotes'].forEach(id=>$(id).value='');$('soyPlot').value='';msg('soyMsg','Conta em soja cadastrada.');$('seasonSelect').value=seasonValue;syncSeasonFields();await loadAll();};
+$('soySeason').onchange=()=>{$('seasonSelect').value=$('soySeason').value;syncSeasonFields();loadAll()};
+$('soyObligationList').addEventListener('click',async e=>{const paid=e.target.closest('[data-soy-paid]'),del=e.target.closest('[data-soy-delete]');if(paid){const {error}=await db.from('soy_obligations').update({paid:true,paid_date:new Date().toISOString().slice(0,10)}).eq('id',paid.dataset.soyPaid).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()}if(del){if(!confirm('Excluir esta conta em soja?'))return;const {error}=await db.from('soy_obligations').delete().eq('id',del.dataset.soyDelete).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()}});
+
 // Controle de cargas entregues na colheita.
 function renderHarvestLoads(){
  const sorted=plots.slice().sort((a,b)=>a.name.localeCompare(b.name));
