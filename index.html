@@ -287,7 +287,22 @@ function renderSoyObligations(){
  const oldPlot=$('soyPlot').value;$('soyPlot').innerHTML='<option value="">Não vincular a um talhão</option>'+plots.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(plots.some(p=>p.id===oldPlot))$('soyPlot').value=oldPlot;
  const total=items.reduce((s,x)=>s+Number(x.quantity_sacks||0),0),paid=items.filter(x=>x.paid).reduce((s,x)=>s+Number(x.quantity_sacks||0),0);
  $('soyTotalSacks').textContent=total.toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyOpenSacks').textContent=(total-paid).toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyPaidSacks').textContent=paid.toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc';$('soyCount').textContent=items.length.toLocaleString('pt-BR');
- $('soyObligationList').innerHTML=items.length?table(items.map(x=>{const p=plots.find(z=>z.id===x.plot_id);return [esc(x.obligation_type),esc(x.counterparty),esc(x.description),esc(p?.name||'—'),Number(x.quantity_sacks).toLocaleString('pt-BR',{maximumFractionDigits:2})+' sc',esc(x.due_date||'—'),x.paid?'<span class="pill">Paga / entregue</span>':'<span class="pill warn">Em aberto</span>',x.paid?'':`<button class="secondary" data-soy-paid="${x.id}">Marcar entregue</button>`,`<button class="danger" data-soy-delete="${x.id}">Excluir</button>`]}),['Tipo','Credor','Descrição','Talhão','Quantidade','Vencimento','Situação','Ação','']);
+ $('soyObligationList').innerHTML = items.length
+  ? table(items.map(x => {
+      const p = plots.find(z => z.id === x.plot_id);
+      const status = x.paid
+        ? '<span class="pill">Paga / entregue</span>'
+        : '<span class="pill warn">Em aberto</span>';
+      const paidAction = x.paid ? '' : '<button class="secondary" data-soy-paid="' + x.id + '">Marcar entregue</button>';
+      const deleteAction = '<button class="danger" data-soy-delete="' + x.id + '">Excluir</button>';
+      return [
+        esc(x.obligation_type), esc(x.counterparty), esc(x.description),
+        esc(p?.name || '—'),
+        Number(x.quantity_sacks).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' sc',
+        esc(x.due_date || '—'), status, paidAction, deleteAction
+      ];
+    }), ['Tipo', 'Credor', 'Descrição', 'Talhão', 'Quantidade', 'Vencimento', 'Situação', 'Ação', ''])
+  : '<div class="empty">Nenhuma conta em soja cadastrada nesta safra.</div>';
 }
 $('saveSoyObligation').onclick=async()=>{const type=$('soyType').value,seasonValue=$('soySeason').value,counterparty=$('soyCounterparty').value.trim(),description=$('soyDescription').value.trim(),sacks=Number($('soySacks').value);if(!counterparty||!description||!Number.isFinite(sacks)||sacks<=0)return msg('soyMsg','Informe o credor, a descrição e a quantidade de sacas.');const payload={user_id:user.id,season:seasonValue,obligation_type:type,counterparty,description,quantity_sacks:sacks,due_date:$('soyDueDate').value||null,plot_id:$('soyPlot').value||null,notes:$('soyNotes').value.trim()||null};const {error}=await db.from('soy_obligations').insert(payload);if(error)return msg('soyMsg',error.message);['soyCounterparty','soyDescription','soySacks','soyDueDate','soyNotes'].forEach(id=>$(id).value='');$('soyPlot').value='';msg('soyMsg','Conta em soja cadastrada.');$('seasonSelect').value=seasonValue;syncSeasonFields();await loadAll();};
 $('soySeason').onchange=()=>{$('seasonSelect').value=$('soySeason').value;syncSeasonFields();loadAll()};
