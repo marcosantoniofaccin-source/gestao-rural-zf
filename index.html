@@ -203,7 +203,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
 const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_gKNhNxPVfyLUi0U2hAfiqQ_zJOU1q14";
 const configured=SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
-const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const db=configured && window.supabase && typeof window.supabase.createClient==="function" ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 let user=null, suppliers=[], purchases=[], payables=[], revenues=[], budgets=[], machines=[], maintenances=[], plots=[], fieldApplications=[], harvestLoads=[], soyObligations=[], categoryChart=null, selectedMachineId=null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -213,10 +213,10 @@ function msg(id,t){$(id).textContent=t}
 function seasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
 function viewSeasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
 function syncSeasonFields(){["purchaseSeason","revenueSeason"].forEach(id=>{if($(id))$(id).value=season()})}
-async function auth(){if(!configured){$("authMsg").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo index.html e execute o SQL antes de entrar.";return}
+async function auth(){if(!configured||!db){$("authMsg").textContent="O sistema de acesso ainda está carregando. Atualize a página; se persistir, avise o suporte.";return}
  const {data,error}=await db.auth.getSession();if(error)msg("authMsg",error.message);if(data.session){user=data.session.user;showApp()}else{$("authView").classList.remove("hidden")}}
-$("loginBtn").onclick=async()=>{const b=$("loginBtn");b.disabled=true;msg("authMsg","Conectando...");try{if(!window.supabase||!db)throw new Error("O componente de acesso não carregou. Atualize a página e tente novamente.");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("Informe seu e-mail e sua senha.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user)throw new Error("O acesso não foi confirmado. Tente novamente.");user=data.user;msg("authMsg","Acesso confirmado. Carregando seus dados...");await showApp()}catch(e){console.error("Erro no login:",e);msg("authMsg",e.message||"Não foi possível entrar. Verifique a conexão e tente novamente.")}finally{b.disabled=false}};
-$("signupBtn").onclick=async()=>{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Conta criada. Verifique seu e-mail se a confirmação estiver habilitada.")};
+$("loginBtn").addEventListener("click",async(e)=>{e.preventDefault();const b=$("loginBtn");b.disabled=true;try{msg("authMsg","Conectando...");if(!db)throw new Error("O componente de acesso não carregou. Atualize a página. Se continuar, avise o suporte.");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("Informe seu e-mail e sua senha.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user)throw new Error("O acesso não foi confirmado. Tente novamente.");user=data.user;msg("authMsg","Acesso confirmado. Carregando seus dados...");await showApp()}catch(e){console.error("Erro no login:",e);msg("authMsg",e?.message||"Não foi possível entrar. Verifique a conexão e tente novamente.")}finally{b.disabled=false}});
+$("signupBtn").onclick=async()=>{if(!db){msg("authMsg","Componente de acesso indisponível. Atualize a página e tente novamente.");return}try{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Conta criada. Verifique seu e-mail se a confirmação estiver habilitada.")}catch(e){msg("authMsg",e?.message||"Não foi possível criar a conta.")}};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 async function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userArea").textContent=user.email; $("seasonSelect").innerHTML=viewSeasonOptions();$("seasonSelect").value="2027-safrinha";$("purchaseSeason").innerHTML=seasonOptions();$("revenueSeason").innerHTML=seasonOptions();syncSeasonFields();await loadAll()}
 $("seasonSelect").onchange=()=>{syncSeasonFields();loadAll()};
@@ -368,5 +368,5 @@ async function loadWidgets(){await Promise.all([loadWeather(),loadDollar()]);}
 $('refreshWidgets').addEventListener('click',loadWidgets);
 loadWidgets();setInterval(loadWidgets,15*60*1000);
 
-if(configured){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
+if(configured && db){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
 </script></body></html>
