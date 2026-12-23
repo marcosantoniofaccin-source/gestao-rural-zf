@@ -235,7 +235,7 @@ $("purchaseSupplier").innerHTML='<option value="">Selecione</option>'+suppliers.
 $("purchaseList").innerHTML=table(ps.map(x=>[esc(x.description),esc(x.company_name||"—"),money(x.total),esc(x.category),esc(x.season==="2027-safrinha"?(x.crop_target||"Milho"):"—"),`<button class="secondary" data-delete-purchase="${x.id}">Excluir</button>`]),["Descrição","Empresa","Total","Categoria","Cultura","Ação"]);
 $("payablesList").innerHTML=table(pls.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).map(x=>[esc(x.company_name),esc(x.description),money(x.amount),esc(x.due_date||"—"),x.paid?'<span class="pill">Pago</span>':'<span class="pill warn">Em aberto</span>',x.paid?"":`<button class="secondary" data-paid="${x.id}">Marcar pago</button>`]),["Empresa","Descrição","Valor","Vencimento","Situação","Ação"]);
 $("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Descrição","Comprador","Total","Previsto","Situação"]);
-const companyOpen={};payables.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
+const companyOpen={};pls.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
 renderCategoryChart(ps);
  renderSafrinhaCrops();
  renderMachines();
