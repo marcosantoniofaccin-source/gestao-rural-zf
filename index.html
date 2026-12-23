@@ -189,7 +189,7 @@ const season=()=>$("seasonSelect").value;
 function seasons(){let a=[];for(let y=2026;y<=2035;y++){a.push({id:`${y}/${y+1}-verao`,label:`Safra de verão ${y}/${y+1}`},{id:`${y+1}-safrinha`,label:`Safrinha ${y+1}`})}return a}
 function msg(id,t){$(id).textContent=t}
 function seasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
-function viewSeasonOptions(){return seasons().filter(s=>s.id!=="2026/2027-verao").map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
+function viewSeasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
 function syncSeasonFields(){["purchaseSeason","revenueSeason"].forEach(id=>{if($(id))$(id).value=season()})}
 async function auth(){if(!configured){$("authMsg").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo index.html e execute o SQL antes de entrar.";return}
  const {data,error}=await db.auth.getSession();if(error)msg("authMsg",error.message);if(data.session){user=data.session.user;showApp()}else{$("authView").classList.remove("hidden")}}
