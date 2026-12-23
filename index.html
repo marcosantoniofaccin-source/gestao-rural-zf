@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestão Rural Z&F</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f4f6f3;--card:#fff;--ink:#1f2b22;--muted:#69766d;--line:#e1e8e2;--green:#236b43;--green2:#e8f2eb;--red:#a33c35;--amber:#93620c}
@@ -214,7 +215,7 @@ function viewSeasonOptions(){return seasons().map(s=>`<option value="${s.id}">${
 function syncSeasonFields(){["purchaseSeason","revenueSeason"].forEach(id=>{if($(id))$(id).value=season()})}
 async function auth(){if(!configured){$("authMsg").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo index.html e execute o SQL antes de entrar.";return}
  const {data,error}=await db.auth.getSession();if(error)msg("authMsg",error.message);if(data.session){user=data.session.user;showApp()}else{$("authView").classList.remove("hidden")}}
-$("loginBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Acessando...");if(!error){user=(await db.auth.getUser()).data.user;showApp()}};
+$("loginBtn").onclick=async()=>{const b=$("loginBtn");b.disabled=true;msg("authMsg","Conectando...");try{if(!window.supabase||!db)throw new Error("O componente de acesso não carregou. Atualize a página e tente novamente.");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("Informe seu e-mail e sua senha.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user)throw new Error("O acesso não foi confirmado. Tente novamente.");user=data.user;msg("authMsg","Acesso confirmado. Carregando seus dados...");await showApp()}catch(e){console.error("Erro no login:",e);msg("authMsg",e.message||"Não foi possível entrar. Verifique a conexão e tente novamente.")}finally{b.disabled=false}};
 $("signupBtn").onclick=async()=>{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Conta criada. Verifique seu e-mail se a confirmação estiver habilitada.")};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 async function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userArea").textContent=user.email; $("seasonSelect").innerHTML=viewSeasonOptions();$("seasonSelect").value="2027-safrinha";$("purchaseSeason").innerHTML=seasonOptions();$("revenueSeason").innerHTML=seasonOptions();syncSeasonFields();await loadAll()}
