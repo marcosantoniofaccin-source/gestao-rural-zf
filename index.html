@@ -60,7 +60,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   </section>
  </div>
  <div class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="safrinhaCrops">🌾 Safrinha por cultura</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button><button data-tab="harvest">🌾 Cargas da colheita</button><button data-tab="soy">🌱 Contas em soja</button>
+  <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="safrinhaCrops">🌾 Safrinha por cultura</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button><button data-tab="harvest">🌾 Controle de cargas</button><button data-tab="soy">🌱 Contas em soja</button>
  </div>
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
@@ -178,9 +178,10 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
  </section>
  <section id="harvest" class="tabpane hidden">
   <div class="grid layout">
-   <div class="panel"><h2>Registrar carga de soja</h2><div class="grid formgrid">
+   <div class="panel"><h2>Registrar carga</h2><div class="grid formgrid">
     <div class="field"><label>Data da entrega</label><input id="harvestDate" type="date"></div>
     <div class="field"><label>Safra</label><select id="harvestSeason"></select></div>
+    <div class="field"><label>Cultura</label><select id="harvestCrop"><option value="">Selecione a cultura</option><option value="Soja">Soja</option><option value="Milho">Milho</option><option value="Feijão">Feijão</option></select></div>
     <div class="field wide"><label>Talhão de origem</label><select id="harvestPlot"><option value="">Cadastre um talhão na aba Aplicações</option></select></div>
     <div class="field wide"><label>Empresa onde entregou</label><input id="harvestCompany" placeholder="Ex.: Coopavel, Amaggi..."></div>
     <div class="field"><label>Quantidade da carga (sacas)</label><input id="harvestSacks" type="number" min="0.01" step="0.01" placeholder="Ex.: 450"></div>
@@ -362,14 +363,15 @@ function renderHarvestLoads(){
  if($('harvestFilterPlot').value)filtered=filtered.filter(x=>x.plot_id===$('harvestFilterPlot').value);
  const companyTerm=$('harvestFilterCompany').value.trim().toLocaleLowerCase('pt-BR');
  if(companyTerm)filtered=filtered.filter(x=>String(x.company_name||'').toLocaleLowerCase('pt-BR').includes(companyTerm));
- $('harvestList').innerHTML=filtered.length?table(filtered.map(x=>{const p=plots.find(z=>z.id===x.plot_id);return [esc(x.delivery_date||'—'),esc(p?.name||'Talhão removido'),esc(x.company_name),Number(x.quantity_sacks).toLocaleString('pt-BR',{maximumFractionDigits:2}),money(x.net_value),money(Number(x.quantity_sacks)?Number(x.net_value)/Number(x.quantity_sacks):0),esc(x.notes||'—'),`<button class="danger" data-delete-harvest="${x.id}">Excluir</button>`]}),['Data','Talhão','Empresa','Sacas','Valor líquido','R$/saca','Observações','Ação']):'<div class="empty">Nenhuma carga encontrada com esses filtros.</div>';
+ $('harvestList').innerHTML=filtered.length?table(filtered.map(x=>{const p=plots.find(z=>z.id===x.plot_id);return [esc(x.delivery_date||'—'),esc(x.crop||'—'),esc(p?.name||'Talhão removido'),esc(x.company_name),Number(x.quantity_sacks).toLocaleString('pt-BR',{maximumFractionDigits:2}),money(x.net_value),money(Number(x.quantity_sacks)?Number(x.net_value)/Number(x.quantity_sacks):0),esc(x.notes||'—'),`<button class="danger" data-delete-harvest="${x.id}">Excluir</button>`]}),['Data','Cultura','Talhão','Empresa','Sacas','Valor líquido','R$/saca','Observações','Ação']):'<div class="empty">Nenhuma carga encontrada com esses filtros.</div>';
 }
 $('saveHarvestLoad').onclick=async()=>{
  const date=$('harvestDate').value,plotId=$('harvestPlot').value,company=$('harvestCompany').value.trim(),sacks=Number($('harvestSacks').value),value=Number($('harvestNetValue').value),selectedSeason=$('harvestSeason').value;
- if(!date||!plotId||!company||!Number.isFinite(sacks)||sacks<=0||!Number.isFinite(value)||value<0)return msg('harvestMsg','Informe data, safra, talhão, empresa, quantidade de sacas e valor líquido.');
- const {error}=await db.from('harvest_loads').insert({user_id:user.id,season:selectedSeason,plot_id:plotId,delivery_date:date,company_name:company,quantity_sacks:sacks,net_value:value,notes:$('harvestNotes').value.trim()||null});
+ const crop=$('harvestCrop').value;
+ if(!date||!selectedSeason||!crop||!plotId||!company||!Number.isFinite(sacks)||sacks<=0||!Number.isFinite(value)||value<0)return msg('harvestMsg','Informe data, safra, cultura, talhão, empresa, quantidade de sacas e valor líquido.');
+ const {error}=await db.from('harvest_loads').insert({user_id:user.id,season:selectedSeason,crop,plot_id:plotId,delivery_date:date,company_name:company,quantity_sacks:sacks,net_value:value,notes:$('harvestNotes').value.trim()||null});
  if(error)return msg('harvestMsg',error.message);
- ['harvestCompany','harvestSacks','harvestNetValue','harvestNotes'].forEach(id=>$(id).value='');
+ ['harvestCrop','harvestCompany','harvestSacks','harvestNetValue','harvestNotes'].forEach(id=>$(id).value='');
  msg('harvestMsg','Carga registrada com sucesso.');
  await loadAll();
 };
