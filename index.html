@@ -67,7 +67,21 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div><div class="muted">Receitas previstas</div><h2 id="revenueExpected">R$ 0,00</h2></div>
   <div><div class="muted">Resultado recebido menos despesas lançadas</div><h2 id="result">R$ 0,00</h2></div>
  </div>
- <div class="panel" id="harvestOverview" style="margin-top:14px">
+ <div class="panel hidden" id="summerCropAccounting" style="margin-top:14px">
+ <h2>🌽🌱 Safra de verão 2026/2027 · Separação por cultura</h2>
+ <p class="muted">Os 5 alqueires de milho do Almirindo ficam separados somente nas receitas. Todas as despesas da safra continuam atribuídas à soja, calculadas sobre 120 alqueires.</p>
+ <div class="grid stats" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="stat"><span>Soja · área de custo</span><strong>120 alq.</strong></div>
+  <div class="stat"><span>Milho · Almirindo</span><strong>5 alq.</strong></div>
+  <div class="stat"><span>Despesas da safra</span><strong id="summerSoyExpenses">R$ 0,00</strong></div>
+  <div class="stat"><span>Custo da soja por alqueire</span><strong id="summerSoyCostPerAlq">R$ 0,00</strong></div>
+ </div>
+ <div class="grid formgrid">
+  <div class="stat"><span>Receita de soja</span><strong id="summerSoyRevenue">R$ 0,00</strong></div>
+  <div class="stat"><span>Receita de milho</span><strong id="summerCornRevenue">R$ 0,00</strong></div>
+ </div>
+</div>
+<div class="panel" id="harvestOverview" style="margin-top:14px">
  <h2>🌾 Resumo da colheita</h2>
  <p class="muted">Acompanhe a safra selecionada. Marque como concluído apenas o talhão cuja colheita terminou.</p>
  <div class="grid formgrid">
@@ -110,6 +124,8 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
  <section id="revenues" class="tabpane hidden"><div class="grid layout">
   <div class="panel"><h2>Nova receita</h2><div class="grid formgrid">
    <div class="field wide"><label>Esta receita pertence a qual período?</label><select id="revenueSeason"></select></div>
+   <div class="field wide" id="revenueCropFields"><label>Cultura desta receita</label><select id="revenueCrop"><option value="Soja">Soja</option><option value="Milho">Milho · Almirindo</option></select><small class="muted">Na safra 2026/2027, use Milho para separar a receita dos 5 alqueires do Almirindo.</small></div>
+   <div class="field"><label>Área relacionada (alqueires)</label><input id="revenueArea" type="number" min="0" step=".1" value="120"></div>
    <div class="field wide"><label>Descrição</label><input id="revDescription" placeholder="Ex.: Venda de soja"></div>
    <div class="field"><label>Empresa compradora</label><input id="buyer" placeholder="Nome da empresa"></div>
    <div class="field"><label>Quantidade (sacas)</label><input id="revQuantity" type="number" min="0" step=".01"></div>
@@ -231,7 +247,7 @@ function seasons(){let a=[];for(let y=2026;y<=2035;y++){a.push({id:`${y}/${y+1}-
 function msg(id,t){$(id).textContent=t}
 function seasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
 function viewSeasonOptions(){return seasons().map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}
-function syncSeasonFields(){["purchaseSeason","revenueSeason"].forEach(id=>{if($(id))$(id).value=season()});if($("cropTargetWrap"))$("cropTargetWrap").classList.toggle("hidden",$("purchaseSeason").value!=="2027-safrinha")}
+function syncSeasonFields(){["purchaseSeason","revenueSeason"].forEach(id=>{if($(id))$(id).value=season()});if($("cropTargetWrap"))$("cropTargetWrap").classList.toggle("hidden",$("purchaseSeason").value!=="2027-safrinha");if($("revenueCropFields"))$("revenueCropFields").classList.toggle("hidden",season()!=="2026/2027-verao");if($("revenueArea"))$("revenueArea").parentElement.classList.toggle("hidden",season()!=="2026/2027-verao")}
 async function auth(){if(!configured||!db){$("authMsg").textContent="O sistema de acesso ainda está carregando. Atualize a página; se persistir, avise o suporte.";return}
  const {data,error}=await db.auth.getSession();if(error)msg("authMsg",error.message);if(data.session){user=data.session.user;showApp()}else{$("authView").classList.remove("hidden")}}
 $("loginBtn").addEventListener("click",async(e)=>{e.preventDefault();const b=$("loginBtn");b.disabled=true;try{msg("authMsg","Conectando...");if(!db)throw new Error("O componente de acesso não carregou. Atualize a página. Se continuar, avise o suporte.");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("Informe seu e-mail e sua senha.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user)throw new Error("O acesso não foi confirmado. Tente novamente.");user=data.user;msg("authMsg","Acesso confirmado. Carregando seus dados...");await showApp()}catch(e){console.error("Erro no login:",e);msg("authMsg",e?.message||"Não foi possível entrar. Verifique a conexão e tente novamente.")}finally{b.disabled=false}});
@@ -250,9 +266,10 @@ $("budgetAmount").value=b?.amount||"";
 $("purchaseSupplier").innerHTML='<option value="">Selecione</option>'+suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
 $("purchaseList").innerHTML=table(ps.map(x=>[esc(x.description),esc(x.company_name||"—"),money(x.total),esc(x.category),esc(x.season==="2027-safrinha"?(x.crop_target||"Milho"):"—"),`<button class="secondary" data-delete-purchase="${x.id}">Excluir</button>`]),["Descrição","Empresa","Total","Categoria","Cultura","Ação"]);
 $("payablesList").innerHTML=table(pls.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).map(x=>[esc(x.company_name),esc(x.description),money(x.amount),esc(x.due_date||"—"),x.paid?'<span class="pill">Pago</span>':'<span class="pill warn">Em aberto</span>',x.paid?"":`<button class="secondary" data-paid="${x.id}">Marcar pago</button>`]),["Empresa","Descrição","Valor","Vencimento","Situação","Ação"]);
-$("revenueList").innerHTML=table(rs.map(x=>[esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Descrição","Comprador","Total","Previsto","Situação"]);
+$("revenueList").innerHTML=table(rs.map(x=>[esc(x.crop||"—"),x.area_alq==null?"—":Number(x.area_alq).toLocaleString("pt-BR")+" alq.",esc(x.description),esc(x.buyer||"—"),money(x.total),esc(x.expected_date||"—"),x.received_date?'<span class="pill">Recebido</span>':'<span class="pill warn">A receber</span>']),["Cultura","Área","Descrição","Comprador","Total","Previsto","Situação"]);
 const companyOpen={};pls.filter(x=>!x.paid).forEach(x=>{const name=String(x.company_name||"Não informado");companyOpen[name]=(companyOpen[name]||0)+Number(x.amount||0)});
 renderCategoryChart(ps);
+ renderSummerCropAccounting(ps,rs);
  renderSafrinhaCrops();
  renderMachines();
  renderApplications();
@@ -262,6 +279,19 @@ renderCategoryChart(ps);
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
 }
 let selectedCropView="Milho";
+function renderSummerCropAccounting(seasonPurchases,seasonRevenues){
+ const panel=$("summerCropAccounting");
+ const active=season()==="2026/2027-verao";
+ panel.classList.toggle("hidden",!active);
+ if(!active)return;
+ const expenses=seasonPurchases.reduce((sum,x)=>sum+Number(x.total||0),0);
+ const soyRevenue=seasonRevenues.filter(x=>x.crop==="Soja").reduce((sum,x)=>sum+Number(x.total||0),0);
+ const cornRevenue=seasonRevenues.filter(x=>x.crop==="Milho").reduce((sum,x)=>sum+Number(x.total||0),0);
+ $("summerSoyExpenses").textContent=money(expenses);
+ $("summerSoyCostPerAlq").textContent=money(expenses/120);
+ $("summerSoyRevenue").textContent=money(soyRevenue);
+ $("summerCornRevenue").textContent=money(cornRevenue);
+}
 function renderSafrinhaCrops(view){
  if(view)selectedCropView=view;
  const box=$("cropCostSummary"),list=$("cropCostList");
@@ -305,8 +335,9 @@ $("savePurchase").onclick=async()=>{let desc=$("description").value.trim(),qty=N
 function addMonths(date,n){let d=new Date(date+"T12:00:00Z");let day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);let last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
 $("purchaseList").addEventListener("click",async e=>{let b=e.target.closest("[data-delete-purchase]");if(!b)return;let ok=confirm("Excluir esta compra? As parcelas/contas a pagar vinculadas a ela também serão excluídas, inclusive as marcadas como pagas. Esta ação não pode ser desfeita.");if(!ok)return;b.disabled=true;let {error}=await db.from("purchases").delete().eq("id",b.dataset.deletePurchase).eq("user_id",user.id);if(error){alert("Não foi possível excluir: "+error.message);b.disabled=false;return}await loadAll();alert("Compra excluída com sucesso.")});
 $("payablesList").addEventListener("click",async e=>{let b=e.target.closest("[data-paid]");if(!b)return;let {error}=await db.from("payables").update({paid:true,paid_date:new Date().toISOString().slice(0,10)}).eq("id",b.dataset.paid).eq("user_id",user.id);if(error)alert(error.message);await loadAll()});
+$("revenueCrop").onchange=()=>{$("revenueArea").value=$("revenueCrop").value==="Milho"?"5":"120"};
 $("revUnit").oninput=$("revQuantity").oninput=()=>{$("revTotal").value=(Number($("revUnit").value)*Number($("revQuantity").value)||0).toFixed(2)};
-$("saveRevenue").onclick=async()=>{let total=Number($("revTotal").value),description=$("revDescription").value.trim();if(!description||total<=0)return msg("revenueMsg","Informe descrição e valor total.");let {error}=await db.from("revenues").insert({user_id:user.id,season:$("revenueSeason").value,description,buyer:$("buyer").value,quantity:Number($("revQuantity").value)||0,unit_price:Number($("revUnit").value)||0,total,expected_date:$("revExpectedDate").value||null,received_date:$("revReceivedDate").value||null});msg("revenueMsg",error?.message||"Receita salva.");["revDescription","buyer","revQuantity","revUnit","revTotal","revExpectedDate","revReceivedDate"].forEach(id=>$(id).value="");await loadAll()};
+$("saveRevenue").onclick=async()=>{let total=Number($("revTotal").value),description=$("revDescription").value.trim(),selectedSeason=$("revenueSeason").value,summer=selectedSeason==="2026/2027-verao",crop=summer?$("revenueCrop").value:null,area=summer?Number($("revenueArea").value):null;if(!description||total<=0)return msg("revenueMsg","Informe descrição e valor total.");if(summer&&(!Number.isFinite(area)||area<=0))return msg("revenueMsg","Informe a área relacionada à receita.");let {error}=await db.from("revenues").insert({user_id:user.id,season:selectedSeason,description,buyer:$("buyer").value,quantity:Number($("revQuantity").value)||0,unit_price:Number($("revUnit").value)||0,total,expected_date:$("revExpectedDate").value||null,received_date:$("revReceivedDate").value||null,crop,area_alq:area});msg("revenueMsg",error?.message||"Receita salva.");["revDescription","buyer","revQuantity","revUnit","revTotal","revExpectedDate","revReceivedDate"].forEach(id=>$(id).value="");await loadAll()};
 function renderMachines(){
  const selected=$("maintenanceMachine").value;
  $("maintenanceMachine").innerHTML='<option value="">Selecione a máquina</option>'+machines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
