@@ -65,7 +65,6 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
  <section id="overview" class="panel tabpane"><h2>Resumo da safra selecionada</h2><div class="grid formgrid">
   <div><div class="muted">Saldo do orçamento após lançamentos</div><h2 id="balance">R$ 0,00</h2></div>
   <div><div class="muted">Receitas previstas</div><h2 id="revenueExpected">R$ 0,00</h2></div>
-  <div><div class="muted">Próximos vencimentos</div><div id="dueList" class="muted">Nenhuma conta cadastrada.</div></div>
   <div><div class="muted">Resultado recebido menos despesas lançadas</div><h2 id="result">R$ 0,00</h2></div>
  </div>
  <div class="panel" id="harvestOverview" style="margin-top:14px">
@@ -247,8 +246,6 @@ async function loadAll(){if(!db||!user)return;try{[suppliers,purchases,payables,
 function current(arr){return arr.filter(x=>x.season===season())}
 function render(){let ps=current(purchases),pls=current(payables),rs=current(revenues),b=budgets.find(x=>x.season===season());let spent=ps.reduce((s,x)=>s+Number(x.total),0),open=pls.filter(x=>!x.paid).reduce((s,x)=>s+Number(x.amount),0),received=rs.filter(x=>x.received_date).reduce((s,x)=>s+Number(x.total),0),expected=rs.reduce((s,x)=>s+Number(x.total),0),budget=Number(b?.amount||0);
 $("sBudget").textContent=money(budget);$("sSpent").textContent=money(spent);$("sOpen").textContent=money(open);$("sRevenue").textContent=money(received);$("balance").textContent=money(budget-spent);$("revenueExpected").textContent=money(expected);$("result").textContent=money(received-spent);
-let due=pls.filter(x=>!x.paid).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,5);
-$("dueList").innerHTML=due.length?due.map(x=>`<div style="margin:5px 0">${esc(x.company_name)} · ${esc(x.description)} — <b>${money(x.amount)}</b><br><span class="small">${esc(x.due_date||"Sem data")}</span></div>`).join(""):"Nenhuma conta em aberto.";
 $("budgetAmount").value=b?.amount||"";
 $("purchaseSupplier").innerHTML='<option value="">Selecione</option>'+suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
 $("purchaseList").innerHTML=table(ps.map(x=>[esc(x.description),esc(x.company_name||"—"),money(x.total),esc(x.category),esc(x.season==="2027-safrinha"?(x.crop_target||"Milho"):"—"),`<button class="secondary" data-delete-purchase="${x.id}">Excluir</button>`]),["Descrição","Empresa","Total","Categoria","Cultura","Ação"]);
