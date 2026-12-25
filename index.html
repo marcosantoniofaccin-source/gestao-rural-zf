@@ -67,7 +67,25 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div><div class="muted">Receitas previstas</div><h2 id="revenueExpected">R$ 0,00</h2></div>
   <div><div class="muted">Próximos vencimentos</div><div id="dueList" class="muted">Nenhuma conta cadastrada.</div></div>
   <div><div class="muted">Resultado recebido menos despesas lançadas</div><h2 id="result">R$ 0,00</h2></div>
- </div></section>
+ </div>
+ <div class="panel" id="harvestOverview" style="margin-top:14px">
+ <h2>🌾 Resumo da colheita</h2>
+ <p class="muted">Acompanhe a safra selecionada. Marque como concluído apenas o talhão cuja colheita terminou.</p>
+ <div class="grid formgrid">
+ <div><div class="muted">Área da safra</div><h2 id="hoTotal">—</h2></div>
+ <div><div class="muted">Área colhida</div><h2 id="hoDone">—</h2></div>
+ <div><div class="muted">Área restante</div><h2 id="hoRemaining">—</h2></div>
+ <div><div class="muted">Safra colhida</div><h2 id="hoPercent">—</h2></div>
+ <div><div class="muted">Sacas registradas</div><h2 id="hoSacks">—</h2></div>
+ <div><div class="muted">Produtividade média</div><h2 id="hoAverage">—</h2><div id="hoAverageNote" class="muted"></div></div>
+ </div>
+ <div id="hoProgress" role="progressbar" aria-label="Percentual de área colhida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:12px;background:#e8f2eb;border-radius:12px;overflow:hidden"><div id="hoBar" style="height:100%;width:0;background:#236b43"></div></div>
+ <p id="hoUnitNote" class="muted"></p>
+ <h2 style="margin-top:18px">Talhões da safra</h2>
+ <p class="muted">Todos os talhões entram inicialmente. Desmarque os que não pertencem a esta safra. As marcações de conclusão e inclusão ficam neste navegador.</p>
+ <div id="hoRows" class="tablewrap"></div><p id="hoSaveNote" class="muted" aria-live="polite"></p>
+ </div>
+ </section>
  <section id="safrinhaCrops" class="panel tabpane hidden"><h2>Safrinha 2027 · Custos por cultura</h2><p class="muted">Os lançamentos já existentes foram classificados sem alterar valores nem contas a pagar. Despesas compartilhadas são rateadas pela área plantada.</p><div class="grid stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="stat"><span>Milho</span><strong>43 alq.</strong></div><div class="stat"><span>Feijão</span><strong>48 alq.</strong></div><div class="stat"><span>Soja</span><strong>5 alq.</strong></div><div class="stat"><span>Área total</span><strong>96 alq.</strong></div></div><div class="tabs" id="cropTabs"><button type="button" data-crop-view="Milho" class="active">🌽 Milho</button><button type="button" data-crop-view="Feijão">🫘 Feijão</button><button type="button" data-crop-view="Soja">🌱 Soja</button><button type="button" data-crop-view="Compartilhado">Despesas compartilhadas</button></div><div id="cropCostSummary" class="grid formgrid"></div><div id="cropCostList" class="tablewrap" style="margin-top:14px"></div></section>
  <section id="budget" class="panel tabpane hidden"><h2>Orçamento da safra</h2><div class="grid formgrid">
   <div class="field wide"><label>Valor total do orçamento (R$)</label><input id="budgetAmount" type="number" min="0" step=".01" placeholder="Ex.: 2000000"></div>
@@ -242,6 +260,7 @@ renderCategoryChart(ps);
  renderMachines();
  renderApplications();
  renderHarvestLoads();
+ renderHarvestOverview();
  renderSoyObligations();
 $("supplierList").innerHTML=table(suppliers.map(x=>[esc(x.name),money(companyOpen[x.name]||0)]),["Empresa","Valor devido (em aberto)"]);
 }
@@ -411,6 +430,78 @@ async function loadDollar(){try{const r=await fetch('https://economia.awesomeapi
 async function loadWidgets(){await Promise.all([loadWeather(),loadDollar()]);}
 $('refreshWidgets').addEventListener('click',loadWidgets);
 loadWidgets();setInterval(loadWidgets,15*60*1000);
+
+
+const harvestOverviewCache=new Map();
+let harvestOverviewVisible=[];
+function harvestOverviewState(){
+ const key='gestao-rural-harvest-overview-v1:'+user.id+':'+season();
+ if(!harvestOverviewCache.has(key)){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+  harvestOverviewCache.set(key,saved);
+ }
+ return {key,values:harvestOverviewCache.get(key)};
+}
+function harvestOverviewNumber(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function harvestOverviewData(allPlots,loads,settings){
+ const grouped=new Map();
+ loads.forEach(l=>{const id=l.plot_id;grouped.set(id,(grouped.get(id)||0)+Number(l.quantity_sacks||0))});
+ return allPlots.map(p=>({id:p.id,name:p.name,area:Number(p.area||0),unit:p.area_unit||'alq',included:settings[p.id]?.included!==false,done:settings[p.id]?.done===true,sacks:grouped.get(p.id)||0}));
+}
+function renderHarvestOverview(){
+ if(!user)return;
+ const {values}=harvestOverviewState();
+ const data=harvestOverviewData(plots,current(harvestLoads),values).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ const selected=data.filter(p=>p.included),done=selected.filter(p=>p.done);
+ const units=[...new Set(selected.map(p=>p.unit))];
+ const fmt=harvestOverviewNumber;
+ const areaText=items=>{
+  const totals=new Map();
+  items.forEach(p=>totals.set(p.unit,(totals.get(p.unit)||0)+p.area));
+  return totals.size?[...totals].map(([u,n])=>fmt(n)+' '+u).join(' + '):'0';
+ };
+ const total=selected.reduce((n,p)=>n+p.area,0),completed=done.reduce((n,p)=>n+p.area,0);
+ const comparable=units.length<=1&&total>0;
+ const pct=comparable?Math.min(100,completed/total*100):0;
+ const sacks=selected.reduce((n,p)=>n+p.sacks,0);
+ const yieldPlots=done.filter(p=>p.area>0&&p.sacks>0);
+ const yieldUnits=[...new Set(yieldPlots.map(p=>p.unit))];
+ const yieldArea=yieldPlots.reduce((n,p)=>n+p.area,0);
+ const yieldSacks=yieldPlots.reduce((n,p)=>n+p.sacks,0);
+ const average=yieldUnits.length===1&&yieldArea>0?fmt(yieldSacks/yieldArea)+' sc/'+yieldUnits[0]:'—';
+ $('hoTotal').textContent=areaText(selected);
+ $('hoDone').textContent=areaText(done);
+ $('hoRemaining').textContent=areaText(selected.filter(p=>!p.done));
+ $('hoPercent').textContent=comparable?fmt(pct)+'%':'—';
+ $('hoBar').style.width=pct+'%';
+ $('hoProgress').hidden=!comparable;
+ $('hoProgress').setAttribute('aria-valuenow',String(Math.round(pct)));
+ $('hoUnitNote').textContent=units.length>1?'Há áreas em unidades diferentes. O percentual exige uma unidade comum.':'';
+ $('hoSacks').textContent=fmt(sacks)+' sc';
+ $('hoAverage').textContent=average;
+ $('hoAverageNote').textContent='Média dos talhões concluídos com cargas registradas. '+yieldPlots.length+' de '+done.length+' concluídos com dados para cálculo.';
+ $('hoRows').innerHTML=data.length?'<table><thead><tr><th>Talhão</th><th>Área</th><th>Na safra</th><th>Colheita</th><th>Sacas</th><th>Produtividade</th></tr></thead><tbody>'+data.map((p,i)=>{
+  const productivity=p.included&&p.done&&p.area>0&&p.sacks>0?fmt(p.sacks/p.area)+' sc/'+esc(p.unit):'—';
+  return '<tr><td>'+esc(p.name)+'</td><td>'+fmt(p.area)+' '+esc(p.unit)+'</td><td><input type="checkbox" aria-label="Incluir '+esc(p.name)+' na safra" data-ho-index="'+i+'" data-ho-action="included" '+(p.included?'checked':'')+'></td><td><button type="button" class="secondary" data-ho-index="'+i+'" data-ho-action="done" '+(!p.included?'disabled':'')+'>'+(p.done?'Concluído · desfazer':'Marcar concluído')+'</button></td><td>'+fmt(p.sacks)+'</td><td>'+productivity+'</td></tr>';
+ }).join('')+'</tbody></table>':'<div class="empty">Nenhum talhão cadastrado.</div>';
+ harvestOverviewVisible=data;
+}
+function changeHarvestOverview(el){
+ const p=harvestOverviewVisible[Number(el.dataset.hoIndex)];
+ if(!p||!user)return;
+ const {key,values}=harvestOverviewState();
+ const next={...(values[p.id]||{})};
+ if(el.dataset.hoAction==='included')next.included=el.checked;
+ else if(el.dataset.hoAction==='done')next.done=!p.done;
+ else return;
+ values[p.id]=next;
+ try{localStorage.setItem(key,JSON.stringify(values));$('hoSaveNote').textContent='Marcações salvas neste navegador.'}
+ catch(e){$('hoSaveNote').textContent='Não foi possível salvar neste navegador. As marcações podem desaparecer ao sair.'}
+ renderHarvestOverview();
+}
+$('hoRows').addEventListener('change',e=>{if(e.target.matches('input[data-ho-action="included"]'))changeHarvestOverview(e.target)});
+$('hoRows').addEventListener('click',e=>{const b=e.target.closest('button[data-ho-action="done"]');if(b)changeHarvestOverview(b)});
 
 if(configured && db){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
 </script></body></html>
