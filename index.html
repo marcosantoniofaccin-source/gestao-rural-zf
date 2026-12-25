@@ -81,6 +81,21 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
   <div class="stat"><span>Receita de milho</span><strong id="summerCornRevenue">R$ 0,00</strong></div>
  </div>
 </div>
+ <div class="panel hidden" id="safrinhaHarvestOverview" style="margin-top:14px">
+ <h2>🌾 Resumo da colheita · Safrinha 2027</h2>
+ <p class="muted">Áreas plantadas de milho, feijão e soja. Informe a área já colhida de cada cultura em alqueires.</p>
+ <div class="grid formgrid">
+  <div><div class="muted">Área total plantada</div><h2 id="shTotal">96 alq.</h2></div>
+  <div><div class="muted">Área colhida informada</div><h2 id="shDone">—</h2></div>
+  <div><div class="muted">Área restante</div><h2 id="shRemaining">—</h2></div>
+  <div><div class="muted">Percentual colhido</div><h2 id="shPercent">—</h2></div>
+ </div>
+ <div id="shProgress" role="progressbar" aria-label="Área colhida informada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:12px;background:#e8f2eb;border-radius:12px;overflow:hidden"><div id="shBar" style="height:100%;width:0;background:#236b43"></div></div>
+ <p class="muted">A área restante fica disponível quando as três culturas forem informadas.</p>
+ <div id="shRows" class="tablewrap"></div>
+ <div class="actions"><button type="button" id="shSave">Salvar áreas colhidas</button></div>
+ <p id="shMessage" class="muted" aria-live="polite">As áreas informadas ficam salvas neste navegador.</p>
+ </div>
 <div class="panel" id="harvestOverview" style="margin-top:14px">
  <h2>🌾 Resumo da colheita</h2>
  <p class="muted">Acompanhe a safra selecionada. Marque como concluído apenas o talhão cuja colheita terminou.</p>
@@ -292,11 +307,12 @@ function renderSummerCropAccounting(seasonPurchases,seasonRevenues){
  $("summerSoyRevenue").textContent=money(soyRevenue);
  $("summerCornRevenue").textContent=money(cornRevenue);
 }
+const SAFRINHA_2027_AREAS=Object.freeze({Milho:43,'Feijão':48,Soja:5});
 function renderSafrinhaCrops(view){
  if(view)selectedCropView=view;
  const box=$("cropCostSummary"),list=$("cropCostList");
  if(season()!=="2027-safrinha"){box.innerHTML='<div class="notice wide">Selecione “Safrinha 2027” no campo Visualizar para consultar os custos por cultura.</div>';list.innerHTML="";return}
- const areas={Milho:43,"Feijão":48,Soja:5},totalArea=96;
+ const areas=SAFRINHA_2027_AREAS,totalArea=Object.values(areas).reduce((a,b)=>a+b,0);
  const items=purchases.filter(x=>x.season==="2027-safrinha");
  const shared=items.filter(x=>x.crop_target==="Compartilhado");
  const direct=items.filter(x=>(x.crop_target||"Milho")!=="Compartilhado");
@@ -463,6 +479,43 @@ loadWidgets();setInterval(loadWidgets,15*60*1000);
 
 const harvestOverviewCache=new Map();
 let harvestOverviewVisible=[];
+function renderSafrinhaHarvest(){
+ const fmt=harvestOverviewNumber, key='gestao-rural-safrinha-2027-areas-v1:'+user.id;
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+ const entries=Object.entries(SAFRINHA_2027_AREAS);
+ const total=entries.reduce((sum,[,area])=>sum+area,0);
+ const loads=current(harvestLoads);
+ const valid=(v,area)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=area;
+ const values=entries.map(([crop,area])=>({
+  crop,area,done:valid(saved[crop],area)?saved[crop]:null,
+  sacks:loads.filter(x=>String(x.crop||'').toLocaleLowerCase('pt-BR')===crop.toLocaleLowerCase('pt-BR')).reduce((n,x)=>n+Number(x.quantity_sacks||0),0)
+ }));
+ const known=values.filter(v=>v.done!==null);
+ const done=known.reduce((n,v)=>n+v.done,0),pct=done/total*100;
+ $('shTotal').textContent=fmt(total)+' alq.';
+ $('shDone').textContent=known.length?fmt(done)+' alq.':'A informar';
+ $('shRemaining').textContent=known.length===entries.length?fmt(total-done)+' alq.':'A informar';
+ $('shPercent').textContent=known.length?fmt(pct)+'%'+(known.length<entries.length?' informado':''):'A informar';
+ $('shBar').style.width=pct+'%';
+ $('shProgress').setAttribute('aria-valuenow',String(Math.round(pct)));
+ $('shRows').innerHTML='<table><thead><tr><th>Cultura</th><th>Área plantada</th><th>Área colhida (alq.)</th><th>Restante</th><th>Sacas</th><th>Produtividade</th></tr></thead><tbody>'+values.map((v,i)=>{
+  const yieldText=v.done>0&&v.sacks>0?fmt(v.sacks/v.done)+' sc/alq.':'—';
+  return '<tr><td>'+esc(v.crop)+'</td><td>'+fmt(v.area)+' alq.</td><td><input type="number" min="0" max="'+v.area+'" step="any" placeholder="A informar" aria-label="Área colhida de '+esc(v.crop)+'" data-sh-index="'+i+'" value="'+(v.done??'')+'" style="min-width:110px"></td><td>'+(v.done===null?'—':fmt(v.area-v.done)+' alq.')+'</td><td>'+fmt(v.sacks)+'</td><td>'+yieldText+'</td></tr>';
+ }).join('')+'</tbody></table>';
+ $('shSave').onclick=()=>{
+  const inputs=[...document.querySelectorAll('[data-sh-index]')],next={};
+  for(const input of inputs){
+   const [crop,area]=entries[Number(input.dataset.shIndex)];
+   if(input.value.trim()==='')continue;
+   const value=Number(input.value);
+   if(!valid(value,area)){$('shMessage').textContent='Informe uma área entre 0 e '+fmt(area)+' alq. para '+crop+'.';return}
+   next[crop]=value;
+  }
+  try{localStorage.setItem(key,JSON.stringify(next));renderSafrinhaHarvest();$('shMessage').textContent='Áreas colhidas salvas neste navegador.'}
+  catch(e){$('shMessage').textContent='Não foi possível salvar neste navegador.'}
+ };
+}
 function harvestOverviewState(){
  const key='gestao-rural-harvest-overview-v1:'+user.id+':'+season();
  if(!harvestOverviewCache.has(key)){
@@ -480,6 +533,10 @@ function harvestOverviewData(allPlots,loads,settings){
 }
 function renderHarvestOverview(){
  if(!user)return;
+ const safrinha=season()==='2027-safrinha';
+ $('safrinhaHarvestOverview').classList.toggle('hidden',!safrinha);
+ $('harvestOverview').classList.toggle('hidden',safrinha);
+ if(safrinha){renderSafrinhaHarvest();return}
  const {values}=harvestOverviewState();
  const data=harvestOverviewData(plots,current(harvestLoads),values).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  const selected=data.filter(p=>p.included),done=selected.filter(p=>p.done);
