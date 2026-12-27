@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minha Carteira de Investimentos</title>
+<style>
+:root{--bg:#f3f6f7;--card:#fff;--ink:#172c35;--muted:#596e78;--line:#dce5e8;--primary:#12685f;--soft:#e4f2ef;--gain:#08704c;--loss:#a13b37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}header{background:#143d45;color:white;padding:24px max(20px,calc((100vw - 1120px)/2))}header h1{margin:0;font-size:25px}header p{margin:3px 0 0;color:#c8dce1}main{max-width:1160px;margin:auto;padding:22px 20px 50px}nav,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}nav{margin-bottom:18px}button,.file{border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}button.primary,nav button.active{background:var(--primary);border-color:var(--primary);color:white}button:disabled{opacity:.55;cursor:default}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}.muted,small{color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px}.card span{display:block;font-size:13px;color:var(--muted)}.card strong{display:block;font-size:clamp(19px,2.6vw,27px);margin-top:5px;overflow-wrap:anywhere}.panel{margin-bottom:16px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}input,select{width:100%;border:1px solid #cddadd;border-radius:8px;padding:10px;background:white;color:var(--ink);font:inherit}input:focus,select:focus,button:focus-visible{outline:2px solid #269588;outline-offset:2px}.actions{margin-top:14px}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}td{font-size:14px}.tag{display:inline-block;background:var(--soft);color:var(--primary);border-radius:20px;padding:3px 9px;font-size:12px}.gain{color:var(--gain)}.loss{color:var(--loss)}.notice{border-radius:10px;background:var(--soft);padding:12px 14px;margin:12px 0;color:#23564d}.error{color:var(--loss)}[hidden]{display:none!important}.empty{padding:20px;color:var(--muted);text-align:center;border:1px dashed var(--line);border-radius:10px}.split{display:grid;grid-template-columns:1fr 1fr;gap:15px}.bar{height:11px;border-radius:10px;overflow:hidden;background:#e3e9ea;display:flex;margin:10px 0}.bar i{display:block;height:100%}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.file input{display:none}footer{font-size:12px;color:var(--muted)}@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.fields,.split{grid-template-columns:1fr 1fr}}@media(max-width:470px){.fields,.split{grid-template-columns:1fr}main{padding:15px 12px}.card,.panel{padding:13px}}
+</style>
+</head>
+<body>
+<header><h1>Minha Carteira de Investimentos</h1><p>Bolsa brasileira · Bolsa americana · Bitcoin · Renda fixa</p></header>
+<main>
+<nav aria-label="Seções"><button data-tab="overview" class="active">Visão geral</button><button data-tab="market-BR">Bolsa brasileira</button><button data-tab="market-US">Bolsa americana</button><button data-tab="market-BTC">Bitcoin</button><button data-tab="market-RF">Renda fixa</button><button data-tab="market-CASH">Caixa em dólar</button><button data-tab="trades">Compras e vendas</button><button data-tab="prices">Preços e câmbio</button><button data-tab="backup">Cópia dos dados</button></nav>
+<div id="notice" class="notice" role="status" hidden></div>
+<section id="overview" class="page">
+ <div class="cards">
+  <div class="card"><span>Patrimônio a mercado</span><strong id="market">—</strong></div>
+  <div class="card"><span>Custo das posições</span><strong id="cost">R$ 0,00</strong></div>
+  <div class="card"><span>Resultado em aberto</span><strong id="unrealized">—</strong></div>
+  <div class="card"><span>Resultado realizado</span><strong id="realized">R$ 0,00</strong></div>
+ </div>
+ <div class="panel"><h2>Distribuição da carteira</h2><div id="allocation"></div></div>
+ <div class="panel"><h2>Posições atuais</h2><div id="positions" class="tablewrap"></div><p class="muted" id="quoteNote"></p></div>
+ <div class="actions"><button class="primary" data-go="trades">Registrar compra ou venda</button><button data-go="prices">Atualizar preços</button></div>
+</section>
+<section id="marketView" class="page" hidden>
+ <h2 id="marketTitle"></h2>
+ <div class="cards">
+  <div class="card"><span>Valor atual</span><strong id="marketValue">—</strong></div>
+  <div class="card"><span>Custo das posições</span><strong id="marketCost">—</strong></div>
+  <div class="card"><span>Resultado em aberto</span><strong id="marketGain">—</strong></div>
+  <div class="card"><span>Resultado realizado</span><strong id="marketRealized">—</strong></div>
+ </div>
+ <div class="panel"><h2>Posições</h2><div id="marketPositions" class="tablewrap"></div></div>
+ <div class="actions"><button id="marketAdd" class="primary">Registrar operação</button><button data-go="prices">Atualizar preços</button></div>
+ <div class="panel" style="margin-top:16px"><h2>Histórico deste mercado</h2><div id="marketHistory" class="tablewrap"></div></div>
+ <div id="usPortfolio" hidden>
+  <div class="panel"><h2>Carteira em dólares</h2><div class="card"><span>Valor em US$</span><strong id="usTotal">—</strong></div>
+   <div id="usPositions" class="tablewrap" style="margin-top:12px"></div>
+   <p class="muted">A cotação inicial corresponde ao último pregão informado na planilha. Atualize em Preços e câmbio quando desejar.</p>
+  </div>
+  <div class="panel"><h2>Custos iniciais</h2><p class="muted">Informe o preço médio de compra em dólares e o câmbio médio em reais, quando souber. O resultado depende desses dados.</p>
+   <form id="usCostForm"><div id="usCosts" class="tablewrap"></div><div class="actions"><button class="primary">Salvar custos informados</button></div></form>
+  </div>
+ </div>
+ <div id="brDividends" hidden>
+  <div class="panel"><h2>Evolução dos dividendos</h2>
+   <div class="cards"><div class="card"><span>Acumulado informado</span><strong id="divAll">—</strong></div><div class="card"><span>Último ano registrado</span><strong id="divLast">—</strong></div><div class="card"><span>Variação anual</span><strong id="divChange">—</strong></div><div class="card"><span>Últimos 12 meses detalhados</span><strong id="divRolling">—</strong></div></div>
+   <div id="divChart"></div><p class="muted">Os anos antigos podem conter apenas o total anual informado.</p>
+  </div>
+  <div class="panel"><h2>Dividendos por ativo</h2>
+   <div class="split"><div><label for="divYear">Ano</label><select id="divYear"></select></div></div>
+   <div id="divAssets" class="tablewrap" style="margin-top:12px"></div>
+  </div>
+  <div class="panel"><h2>Registrar dividendos ou rendimentos</h2>
+   <form id="divForm"><div class="fields">
+    <div><label for="divSymbol">Ticker</label><input id="divSymbol" required maxlength="24" placeholder="Ex.: HGLG11"></div>
+    <div><label for="divMonth">Mês</label><input id="divMonth" type="month" required></div>
+    <div><label for="divAmount">Total recebido no mês (R$)</label><input id="divAmount" type="number" min="0" step="0.01" required></div>
+   </div><div class="actions"><button class="primary">Salvar total do mês</button></div></form>
+   <p class="muted">Salvar substitui o total daquele ticker no mês escolhido.</p>
+   <p id="seedNote" class="muted"></p>
+  </div>
+ </div>
+ <div id="btcBalancePanel" hidden>
+  <div class="panel"><h2>Saldo de Bitcoin informado</h2>
+   <p class="muted">Se você souber apenas o valor em reais, pode acompanhar o saldo sem informar a quantidade de BTC.</p>
+   <form id="btcBalanceForm"><div class="fields">
+    <div><label for="btcBalance">Saldo em R$</label><input id="btcBalance" type="number" min="0" step="0.01" required></div>
+    <div><label for="btcQuantity">Quantidade de BTC (opcional)</label><input id="btcQuantity" type="number" min="0.00000001" step="any"></div>
+    <div><label for="btcAverage">Preço médio de compra por BTC (R$)</label><input id="btcAverage" type="number" min="0.00000001" step="any"></div>
+   </div><div class="actions"><button class="primary">Salvar saldo</button></div></form>
+   <p id="btcBalanceNote" class="muted"></p>
+  </div>
+ </div>
+ <div id="rfBalancePanel" hidden>
+  <div class="panel"><h2>Saldo de renda fixa</h2>
+   <p class="muted">Saldo total informado, sem detalhamento por aplicação.</p>
+   <form id="rfBalanceForm"><div class="split"><div><label for="rfBalance">Saldo em R$</label><input id="rfBalance" type="number" min="0" step="0.01" required></div></div>
+    <div class="actions"><button class="primary">Salvar saldo</button><button type="button" id="rfDetail">Substituir por aplicações</button></div>
+   </form><p id="rfNote" class="muted"></p>
+  </div>
+ </div>
+ <div id="cashBalancePanel" hidden>
+  <div class="panel"><h2>Caixa em dólar</h2><p class="muted">Saldo em dinheiro disponível em dólares.</p>
+   <form id="cashBalanceForm"><div class="split"><div><label for="cashUsd">Saldo em US$</label><input id="cashUsd" type="number" min="0" step="0.01" required></div></div>
+    <div class="actions"><button class="primary">Salvar saldo em dólar</button></div></form>
+   <p class="muted">Para converter em reais na visão geral, informe o câmbio em Preços e câmbio.</p>
+  </div>
+ </div>
+</section>
+<section id="trades" class="page" hidden>
+ <div class="panel"><h2>Registrar operação</h2>
+ <form id="tradeForm"><div class="fields">
+  <div><label for="kind">Operação</label><select id="kind"><option value="buy">Compra / aplicação</option><option value="sell">Venda / resgate</option></select></div>
+  <div><label for="assetClass">Mercado</label><select id="assetClass"><option value="BR">Bolsa brasileira</option><option value="US">Bolsa americana</option><option value="BTC">Bitcoin</option><option value="RF">Renda fixa</option></select></div>
+  <div><label for="symbol">Ativo / código</label><input id="symbol" required maxlength="24" placeholder="Ex.: PETR4"></div>
+  <div><label for="date">Data</label><input id="date" type="date" required></div>
+  <div><label for="qty">Quantidade</label><input id="qty" type="number" min="0.00000001" step="any" required placeholder="Ex.: 100"></div>
+  <div><label for="currency">Moeda da operação</label><select id="currency"><option value="BRL">Real (R$)</option><option value="USD">Dólar (US$)</option></select></div>
+  <div><label for="price">Preço unitário</label><input id="price" type="number" min="0.00000001" step="any" required></div>
+  <div><label for="fees">Taxas na moeda da operação</label><input id="fees" type="number" min="0" step="any" value="0"></div>
+  <div id="tradeFxWrap" hidden><label for="tradeFx">Câmbio da operação (R$ por US$)</label><input id="tradeFx" type="number" min="0.000001" step="any" placeholder="Ex.: 5,20"></div>
+ </div><div class="actions"><button class="primary" type="submit">Salvar operação</button></div></form></div>
+ <div class="panel"><h2>Histórico</h2><div id="history" class="tablewrap"></div></div>
+</section>
+<section id="prices" class="page" hidden>
+ <div class="panel"><h2>Câmbio atual</h2><p class="muted">Informe quantos reais valem 1 dólar para avaliar as posições em USD.</p><form id="fxForm"><div class="split"><div><label for="currentFx">R$ por US$</label><input id="currentFx" type="number" min="0.000001" step="any" required></div></div><div class="actions"><button class="primary">Salvar câmbio</button></div></form></div>
+ <div class="panel"><h2>Preços atuais dos ativos</h2><p class="muted">Informe o último preço conhecido na moeda de cada ativo.</p><form id="quoteForm"><div id="quoteFields"></div><div class="actions"><button class="primary">Salvar preços</button></div></form></div>
+</section>
+<section id="backup" class="page" hidden>
+ <div class="panel"><h2>Cópia dos dados</h2><p>Os dados ficam neste navegador. Exporte uma cópia antes de trocar de computador ou navegador.</p>
+ <div class="actions"><button class="primary" id="export">Exportar JSON</button><label class="file">Importar JSON<input id="import" type="file" accept=".json,application/json"></label></div><p class="muted">Importar substitui a carteira deste navegador após confirmação.</p></div>
+</section>
+<footer>Controle pessoal. Preços e câmbio são informados manualmente. O resultado é uma estimativa em reais e não inclui impostos.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key='carteira-investimentos-v1';
+const blank=()=>({trades:[],quotes:{},fx:null,opening:[],dividends:[],annual:{}});
+let data=blank();
+try{const raw=localStorage.getItem(key);if(raw)data=JSON.parse(raw)}catch(e){}
+data.opening??=[];data.dividends??=[];data.annual??={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:8});
+const cash=(n,c)=>c==='BRL'?brl(n):n.toLocaleString('pt-BR',{style:'currency',currency:'USD'});
+const labels={BR:'Bolsa brasileira',US:'Bolsa americana',BTC:'Bitcoin',RF:'Renda fixa',CASH:'Caixa em dólar'};
+let selectedMarket='BR';
+const assetKey=t=>t.market+':'+t.symbol+':'+t.currency;
+const positive=n=>Number.isFinite(n)&&n>0;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);$('notice').hidden=false}
+function save(){try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){notice('O navegador não permitiu salvar. Exporte uma cópia para preservar os dados.',true);return false}}
+function navigate(id){const market=id.startsWith('market-');if(market)selectedMarket=id.slice(7);const page=market?'marketView':id;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==page);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));$('notice').hidden=true;render()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
+function calculate(trades,opening=[]){
+ const positions=new Map();let realized=0;
+ for(const o of opening){
+  if(o.balanceOnly===true){
+   if(!['BTC','RF','CASH'].includes(o.market)||o.currency!==(o.market==='CASH'?'USD':'BRL')||!o.symbol||!Number.isFinite(o.balanceValue)||o.balanceValue<0)throw Error('Saldo inicial inválido.');
+   const k=assetKey(o);if(positions.has(k))throw Error('Saldo inicial duplicado.');
+   positions.set(k,{market:o.market,symbol:o.symbol,currency:o.currency,qty:null,cost:null,avgPrice:positive(o.avgPrice)?o.avgPrice:null,balanceOnly:true,balanceValue:o.balanceValue});continue;
+  }
+  if(!['BR','US','BTC','RF'].includes(o.market)||!['BRL','USD'].includes(o.currency)||!o.symbol||!positive(o.qty)||(o.avgPrice!==null&&(!positive(o.avgPrice)||!positive(o.fx))))throw Error('Posição inicial inválida.');
+  const k=assetKey(o),p=positions.get(k)||{market:o.market,symbol:o.symbol,currency:o.currency,qty:0,cost:0};
+  p.qty+=o.qty;p.cost=p.cost===null||o.avgPrice===null?null:p.cost+o.qty*o.avgPrice*o.fx;positions.set(k,p);
+ }
+ const ordered=[...trades].sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order);
+ for(const t of ordered){
+  if(t.market==='RF'&&opening.some(o=>o.market==='RF'&&o.balanceOnly))throw Error('Substitua o saldo agregado de renda fixa antes de registrar aplicações individuais.');
+  if(!['BR','US','BTC','RF'].includes(t.market)||!['BRL','USD'].includes(t.currency)||!['buy','sell'].includes(t.kind)||!t.symbol||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||!positive(t.qty)||!positive(t.price)||!positive(t.fx)||!Number.isFinite(t.fees)||t.fees<0)throw Error('Operação inválida.');
+  const k=assetKey(t),p=positions.get(k)||{market:t.market,symbol:t.symbol,currency:t.currency,qty:0,cost:0};
+  if(p.balanceOnly)throw Error('Informe a quantidade de BTC antes de registrar operações.');
+  if(t.kind==='buy'){p.qty+=t.qty;if(p.cost!==null)p.cost+=(t.qty*t.price+t.fees)*t.fx}
+  else{
+   if(t.qty>p.qty+1e-9)throw Error('Venda de '+t.symbol+' supera a quantidade disponível na data.');
+   const used=p.cost===null?null:(p.qty?Math.min(t.qty,p.qty)/p.qty*p.cost:0);
+   realized=realized===null||used===null?null:realized+(t.qty*t.price-t.fees)*t.fx-used;p.qty-=t.qty;
+   if(p.cost!==null)p.cost-=used;
+   if(Math.abs(p.qty)<1e-9){p.qty=0;p.cost=0}
+  }
+  positions.set(k,p);
+ }
+ return {positions:[...positions.values()],realized};
+}
+function render(){
+ let result;try{result=calculate(data.trades,data.opening)}catch(e){notice(e.message,true);return}
+ const all=result.positions.filter(p=>p.balanceOnly||p.qty>0),cost=all.some(p=>p.cost===null)?null:all.reduce((n,p)=>n+p.cost,0);
+ const nativeValue=(p,q)=>{const o=data.opening.find(o=>assetKey(o)===assetKey(p)&&o.qty===p.qty&&o.snapshotPrice===q&&Number.isFinite(o.reportedValue));return o?o.reportedValue:p.qty*q};
+ const valued=all.map(p=>{if(p.balanceOnly){const fx=p.currency==='BRL'?1:data.fx;return {...p,value:positive(fx)?p.balanceValue*fx:null,native:p.balanceValue}}const q=data.quotes[assetKey(p)],fx=p.currency==='BRL'?1:data.fx;return {...p,value:positive(q)&&positive(fx)?nativeValue(p,q)*fx:null,native:positive(q)?nativeValue(p,q):null}});
+ const complete=valued.every(p=>p.value!==null),market=valued.reduce((n,p)=>n+(p.value||0),0);
+ $('cost').textContent=cost===null?'Pendente':brl(cost);$('market').textContent=complete?brl(market):'Pendente';
+ const gain=cost===null?null:market-cost;$('unrealized').textContent=complete&&gain!==null?brl(gain):'Pendente';$('unrealized').className=complete&&gain!==null?(gain>=0?'gain':'loss'):'';
+ $('realized').textContent=result.realized===null?'Pendente':brl(result.realized);$('realized').className=result.realized===null?'':result.realized>=0?'gain':'loss';
+ $('positions').innerHTML=valued.length?'<table><thead><tr><th>Ativo</th><th>Mercado</th><th>Quantidade</th><th>Custo em R$</th><th>Valor atual</th><th>Resultado</th></tr></thead><tbody>'+valued.map(p=>'<tr><td><b>'+esc(p.symbol)+'</b></td><td><span class="tag">'+labels[p.market]+'</span></td><td>'+(p.balanceOnly?'A informar':num(p.qty))+'</td><td>'+(p.cost===null?'Pendente':brl(p.cost))+'</td><td>'+(p.value===null?'Pendente':brl(p.value))+'</td><td>'+(p.value===null||p.cost===null?'—':brl(p.value-p.cost))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nenhuma posição. Registre sua primeira compra.</div>';
+ $('quoteNote').textContent=cost===null?'Informe os custos de compra pendentes para calcular o resultado.':complete?'Custo médio ponderado, incluindo taxas.':'Informe os preços e o câmbio para completar a avaliação.';
+ const colors={BR:'#12685f',US:'#3978ad',BTC:'#d58c28',RF:'#8559a9',CASH:'#687981'};
+ const buckets={BR:0,US:0,BTC:0,RF:0,CASH:0};valued.forEach(p=>buckets[p.market]+=p.value||0);
+ $('allocation').innerHTML=!all.length?'<div class="empty">A distribuição aparecerá após registrar posições.</div>':!complete?'<p class="muted">Complete os preços e o câmbio para ver a distribuição.</p>':'<div class="bar">'+Object.keys(buckets).map(k=>'<i style="width:'+(market?buckets[k]/market*100:0)+'%;background:'+colors[k]+'"></i>').join('')+'</div><div class="legend">'+Object.keys(buckets).map(k=>'<span><i class="dot" style="background:'+colors[k]+'"></i>'+labels[k]+' · '+(market?100*buckets[k]/market:0).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</span>').join('')+'</div>';
+ $('history').innerHTML=data.trades.length?'<table><thead><tr><th>Data</th><th>Ativo</th><th>Operação</th><th>Qtd.</th><th>Preço</th><th>Taxas</th></tr></thead><tbody>'+[...data.trades].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order).map(t=>'<tr><td>'+t.date.split('-').reverse().join('/')+'</td><td>'+esc(t.symbol)+'</td><td>'+(t.kind==='buy'?'Compra':'Venda')+'</td><td>'+num(t.qty)+'</td><td>'+cash(t.price,t.currency)+'</td><td>'+cash(t.fees,t.currency)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nenhuma operação registrada.</div>';
+ const assets=[...new Map(result.positions.filter(p=>!p.balanceOnly).map(p=>[assetKey(p),p])).values()];
+ $('quoteFields').innerHTML=assets.length?'<div class="fields">'+assets.map((p,i)=>'<div><label for="quote'+i+'">'+esc(p.symbol)+' ('+p.currency+')</label><input id="quote'+i+'" data-quote-index="'+i+'" type="number" min="0.00000001" step="any" value="'+(data.quotes[assetKey(p)]??'')+'"></div>').join('')+'</div>':'<div class="empty">Registre uma compra para informar o preço.</div>';
+ $('currentFx').value=data.fx??'';
+ renderMarketView(valued);
+}
+$('date').value=today();
+function renderMarketView(valued){
+ const market=selectedMarket,positions=valued.filter(p=>p.market===market);
+ const complete=positions.every(p=>p.value!==null);
+ const cost=positions.some(p=>p.cost===null)?null:positions.reduce((n,p)=>n+p.cost,0),value=positions.reduce((n,p)=>n+(p.value||0),0);
+ const trades=data.trades.filter(t=>t.market===market);
+ $('marketAdd').hidden=market==='CASH'||data.opening.some(o=>o.market===market&&o.balanceOnly);
+ $('marketTitle').textContent=labels[market];
+ $('marketValue').textContent=complete?brl(value):'Pendente';
+ $('marketCost').textContent=cost===null?'Pendente':brl(cost);
+ $('marketGain').textContent=complete&&cost!==null?brl(value-cost):'Pendente';
+ const realized=calculate(trades,data.opening.filter(o=>o.market===market)).realized;
+ $('marketRealized').textContent=realized===null?'Pendente':brl(realized);
+ $('usPortfolio').hidden=market!=='US';
+ if(market==='US')renderUsPortfolio(positions);
+ $('btcBalancePanel').hidden=market!=='BTC';
+ if(market==='BTC')renderBtcBalance();
+ $('rfBalancePanel').hidden=market!=='RF';
+ if(market==='RF')renderRfBalance();
+ $('cashBalancePanel').hidden=market!=='CASH';
+ if(market==='CASH')$('cashUsd').value=data.opening.find(o=>o.market==='CASH'&&o.balanceOnly)?.balanceValue??'';
+ $('brDividends').hidden=market!=='BR';
+ if(market==='BR')renderDividends();
+ $('marketPositions').innerHTML=positions.length?'<table><thead><tr><th>Ativo</th><th>Quantidade</th><th>Última cotação</th><th>Preço médio em R$</th><th>Custo em R$</th><th>Valor atual</th><th>Resultado</th></tr></thead><tbody>'+positions.map(p=>{
+  const quote=data.quotes[assetKey(p)];
+  return '<tr><td><b>'+esc(p.symbol)+'</b></td><td>'+(p.balanceOnly?'A informar':num(p.qty))+'</td><td>'+(positive(quote)?cash(quote,p.currency):'—')+'</td><td>'+(p.balanceOnly&&positive(p.avgPrice)?brl(p.avgPrice):p.cost===null?'—':brl(p.cost/p.qty))+'</td><td>'+(p.cost===null?'Pendente':brl(p.cost))+'</td><td>'+(p.value===null?'Pendente':brl(p.value))+'</td><td>'+(p.value===null||p.cost===null?'—':brl(p.value-p.cost))+'</td></tr>';
+ }).join('')+'</tbody></table>':'<div class="empty">Nenhuma posição neste mercado.</div>';
+ $('marketHistory').innerHTML=trades.length?'<table><thead><tr><th>Data</th><th>Ativo</th><th>Operação</th><th>Quantidade</th><th>Preço unitário</th></tr></thead><tbody>'+[...trades].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order).map(t=>'<tr><td>'+t.date.split('-').reverse().join('/')+'</td><td>'+esc(t.symbol)+'</td><td>'+(t.kind==='buy'?'Compra / aplicação':'Venda / resgate')+'</td><td>'+num(t.qty)+'</td><td>'+cash(t.price,t.currency)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nenhuma operação neste mercado.</div>';
+}
+function renderBtcBalance(){
+ const balance=data.opening.find(o=>o.market==='BTC'&&o.balanceOnly);
+ const other=data.opening.some(o=>o.market==='BTC'&&!o.balanceOnly)||data.trades.some(t=>t.market==='BTC');
+ $('btcBalance').value=balance?.balanceValue??'';
+ $('btcQuantity').value='';
+ $('btcAverage').value=balance?.avgPrice??'';
+ $('btcBalance').disabled=other;$('btcQuantity').disabled=other;
+ $('btcAverage').disabled=other;
+ $('btcBalanceNote').textContent=other?'Esta carteira já possui operações de Bitcoin. Use o histórico para atualizá-la.':balance?'O custo total e o lucro dependem da quantidade de BTC.':'Informe um saldo para começar.';
+}
+function renderRfBalance(){
+ const balance=data.opening.find(o=>o.market==='RF'&&o.balanceOnly);
+ const other=data.opening.some(o=>o.market==='RF'&&!o.balanceOnly)||data.trades.some(t=>t.market==='RF');
+ $('rfBalance').value=balance?.balanceValue??'';
+ $('rfBalance').disabled=other;$('rfDetail').disabled=!balance;
+ $('rfNote').textContent=other?'A carteira já possui aplicações individuais.':balance?'O saldo está incluído no patrimônio. O custo e o rendimento dependem dos detalhes das aplicações.':'Informe o saldo ou registre aplicações individuais.';
+}
+$('rfBalanceForm').onsubmit=e=>{
+ e.preventDefault();
+ if(data.opening.some(o=>o.market==='RF'&&!o.balanceOnly)||data.trades.some(t=>t.market==='RF'))return;
+ const value=Number($('rfBalance').value);if(!Number.isFinite(value)||value<0){notice('Confira o saldo.',true);return}
+ const old=data.opening.find(o=>o.market==='RF'&&o.balanceOnly);
+ if(old)old.balanceValue=value;
+ else data.opening.push({market:'RF',symbol:'Saldo informado',currency:'BRL',qty:null,avgPrice:null,fx:null,balanceOnly:true,balanceValue:value,asOf:today()});
+ const ok=save();render();if(ok)notice('Saldo de renda fixa salvo.');
+};
+$('rfDetail').onclick=()=>{
+ if(!data.opening.some(o=>o.market==='RF'&&o.balanceOnly))return;
+ if(!confirm('Retirar o saldo agregado de renda fixa para cadastrar as aplicações individualmente? Exporte uma cópia antes se quiser guardar esse saldo.'))return;
+ data.opening=data.opening.filter(o=>!(o.market==='RF'&&o.balanceOnly));
+ data.rfProvided2026=true;const ok=save();render();if(ok)notice('Agora você pode cadastrar as aplicações individuais.');
+};
+$('cashBalanceForm').onsubmit=e=>{
+ e.preventDefault();const value=Number($('cashUsd').value);
+ if(!Number.isFinite(value)||value<0){notice('Confira o saldo em dólar.',true);return}
+ const old=data.opening.find(o=>o.market==='CASH'&&o.balanceOnly);
+ if(old)old.balanceValue=value;
+ else data.opening.push({market:'CASH',symbol:'USD',currency:'USD',qty:null,avgPrice:null,fx:null,balanceOnly:true,balanceValue:value,asOf:today()});
+ const ok=save();render();if(ok)notice('Saldo em dólar salvo.');
+};
+$('btcBalanceForm').onsubmit=e=>{
+ e.preventDefault();
+ if(data.opening.some(o=>o.market==='BTC'&&!o.balanceOnly)||data.trades.some(t=>t.market==='BTC'))return;
+ const value=Number($('btcBalance').value),quantity=$('btcQuantity').value.trim(),average=$('btcAverage').value.trim();
+ if(!Number.isFinite(value)||value<0||(quantity!==''&&(!positive(Number(quantity))||!positive(value)))){notice('Confira o saldo e a quantidade.',true);return}
+ if(average!==''&&!positive(Number(average))){notice('Confira o preço médio de compra.',true);return}
+ const old=data.opening.find(o=>o.market==='BTC'&&o.balanceOnly);
+ const entry=old||{market:'BTC',symbol:'BTC',currency:'BRL',qty:null,avgPrice:null,fx:null,balanceOnly:true};
+ entry.balanceValue=value;entry.avgPrice=average===''?null:Number(average);
+ if(quantity!==''){
+  const qty=Number(quantity),price=value/qty;
+  Object.assign(entry,{qty,avgPrice:entry.avgPrice,fx:entry.avgPrice===null?null:1,balanceOnly:false,snapshotPrice:price,reportedValue:value,asOf:today()});
+  delete entry.balanceValue;data.quotes[assetKey(entry)]=price;
+ }
+ if(!old)data.opening.push(entry);
+ const ok=save();render();if(ok)notice('Saldo de Bitcoin salvo.');
+};
+function renderUsPortfolio(positions){
+ const complete=positions.every(p=>p.native!==null),total=positions.reduce((n,p)=>n+(p.native||0),0);
+ $('usTotal').textContent=complete?cash(total,'USD'):'Pendente';
+ $('usPositions').innerHTML=positions.length?'<table><thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço em US$</th><th>Valor em US$</th></tr></thead><tbody>'+positions.map(p=>{
+  const o=data.opening.find(o=>assetKey(o)===assetKey(p)),q=data.quotes[assetKey(p)];
+  return '<tr><td><b>'+esc(p.symbol)+'</b><br><small>'+esc(o?.name||'')+'</small></td><td>'+num(p.qty)+'</td><td>'+(positive(q)?cash(q,'USD'):'—')+'</td><td>'+(p.native===null?'—':cash(p.native,'USD'))+'</td></tr>';
+ }).join('')+'</tbody></table>':'<div class="empty">Nenhuma posição em dólar.</div>';
+ const opening=data.opening.filter(o=>o.market==='US');
+ $('usCosts').innerHTML=opening.length?'<table><thead><tr><th>Ativo</th><th>Preço médio (US$)</th><th>Câmbio médio (R$/US$)</th></tr></thead><tbody>'+opening.map((o,i)=>'<tr><td>'+esc(o.symbol)+'</td><td><input type="number" min="0.00000001" step="any" data-us-price="'+i+'" value="'+(o.avgPrice??'')+'" placeholder="A informar"></td><td><input type="number" min="0.00000001" step="any" data-us-fx="'+i+'" value="'+(o.fx??'')+'" placeholder="A informar"></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nenhum saldo inicial para informar.</div>';
+}
+$('usCostForm').onsubmit=e=>{
+ e.preventDefault();
+ const opening=data.opening.filter(o=>o.market==='US'),updates=[];
+ for(const [i,o] of opening.entries()){
+  const price=document.querySelector('[data-us-price="'+i+'"]').value,fx=document.querySelector('[data-us-fx="'+i+'"]').value;
+  if(price===''&&fx==='')continue;
+  if(!positive(Number(price))||!positive(Number(fx))){notice('Informe preço e câmbio válidos para '+o.symbol+'.',true);return}
+  updates.push([o,Number(price),Number(fx)]);
+ }
+ updates.forEach(([o,price,fx])=>{o.avgPrice=price;o.fx=fx});
+ const ok=save();render();if(ok)notice('Custos informados salvos.');
+};
+function validExtras(d){
+ if(!Array.isArray(d.opening)||!Array.isArray(d.dividends)||!d.annual||typeof d.annual!=='object'||Array.isArray(d.annual))throw Error('Dados inválidos.');
+ if(d.dividends.some(v=>!v||typeof v.symbol!=='string'||!v.symbol.trim()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(v.month)||!Number.isFinite(v.amount)||v.amount<0))throw Error('Dividendos inválidos.');
+ if(Object.entries(d.annual).some(([y,n])=>!/^\d{4}$/.test(y)||!Number.isFinite(n)||n<0))throw Error('Totais anuais inválidos.');
+}
+function renderDividends(){
+ const annual={...data.annual},monthly={};
+ for(const d of data.dividends){const year=d.month.slice(0,4);monthly[year]=(monthly[year]||0)+d.amount}
+ for(const [y,n] of Object.entries(monthly))annual[y]=n;
+ const years=Object.keys(annual).sort(),last=years.at(-1),prior=last?annual[String(Number(last)-1)]:null;
+ const total=Object.values(annual).reduce((a,b)=>a+b,0);
+ $('divAll').textContent=brl(total);
+ $('divLast').textContent=last?last+' · '+brl(annual[last]):'—';
+ $('divChange').textContent=last&&positive(prior)?((annual[last]/prior-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—';
+ const now=new Date(),end=now.getFullYear()*12+now.getMonth(),rolling=data.dividends.filter(d=>{const [y,m]=d.month.split('-').map(Number),i=y*12+m-1;return i<=end&&i>end-12}).reduce((a,b)=>a+b.amount,0);
+ $('divRolling').textContent=data.dividends.length?brl(rolling):'—';
+ const max=Math.max(1,...Object.values(annual));
+ $('divChart').innerHTML=years.length?years.map(y=>'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><b>'+esc(y)+'</b><span>'+brl(annual[y])+'</span></div><div class="bar" role="img" aria-label="'+esc(y)+'"><i style="width:'+annual[y]/max*100+'%;background:#12685f"></i></div></div>').join(''):'<div class="empty">Nenhum dividendo informado.</div>';
+ const old=$('divYear').value;
+ $('divYear').innerHTML=years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join('');
+ $('divYear').value=years.includes(old)?old:(last||'');
+ renderDividendAssets();
+ $('seedNote').textContent=data.portfolio2026Loaded?'Carteira inicial informada na planilha. SMLL foi mantido como ticker informado. DG foi mantido na carteira brasileira para sua conferência.':(data.opening.some(o=>o.market==='BR')||data.trades.some(t=>t.market==='BR')||data.dividends.length||Object.keys(data.annual).length?'A planilha enviada não foi sobreposta à carteira existente.':'');
+}
+function renderDividendAssets(){
+ const y=$('divYear').value,byAsset=new Map();
+ for(const d of data.dividends.filter(d=>d.month.slice(0,4)===y))byAsset.set(d.symbol,(byAsset.get(d.symbol)||0)+d.amount);
+ $('divAssets').innerHTML=byAsset.size?'<table><thead><tr><th>Ticker</th><th>Total no ano</th></tr></thead><tbody>'+[...byAsset].sort((a,b)=>b[1]-a[1]).map(([s,n])=>'<tr><td>'+esc(s)+'</td><td>'+brl(n)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Este ano possui apenas o total anual ou ainda não tem detalhes por ativo.</div>';
+}
+$('divYear').onchange=renderDividendAssets;
+$('divMonth').value=today().slice(0,7);
+$('divForm').onsubmit=e=>{
+ e.preventDefault();
+ const symbol=$('divSymbol').value.trim().toUpperCase(),month=$('divMonth').value,amount=Number($('divAmount').value);
+ if(!symbol||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!Number.isFinite(amount)||amount<0){notice('Confira o ticker, mês e valor.',true);return}
+ if(Object.hasOwn(data.annual,month.slice(0,4))){notice('Esse ano já possui um total anual informado. Para evitar duplicidade, mantenha o total anual.',true);return}
+ const entry={symbol,month,amount},idx=data.dividends.findIndex(d=>d.symbol===symbol&&d.month===month);
+ if(idx<0)data.dividends.push(entry);else data.dividends[idx]=entry;
+ const ok=save();$('divYear').value=month.slice(0,4);renderDividends();$('divAmount').value='';if(ok)notice('Total mensal salvo.');
+};
+$('marketAdd').onclick=()=>{$('assetClass').value=selectedMarket;updateCurrency();navigate('trades')};
+function updateCurrency(){
+ const m=$('assetClass').value;$('currency').value=m==='US'?'USD':'BRL';
+ $('symbol').placeholder=m==='BR'?'Ex.: PETR4':m==='US'?'Ex.: AAPL':m==='RF'?'Ex.: CDB Banco X':'BTC';
+ $('currency').disabled=m!=='BTC';updateFx();
+}
+function updateFx(){$('tradeFxWrap').hidden=$('currency').value!=='USD';$('tradeFx').required=$('currency').value==='USD'}
+$('assetClass').onchange=updateCurrency;$('currency').onchange=updateFx;updateCurrency();
+$('tradeForm').onsubmit=e=>{
+ e.preventDefault();
+ const market=$('assetClass').value,symbol=$('symbol').value.trim().toUpperCase(),currency=$('currency').value;
+ const t={kind:$('kind').value,market,symbol,currency,date:$('date').value,qty:Number($('qty').value),price:Number($('price').value),fees:Number($('fees').value||0),fx:currency==='BRL'?1:Number($('tradeFx').value),order:Date.now()};
+ if(!symbol||!positive(t.qty)||!positive(t.price)||!positive(t.fx)){notice('Confira os dados da operação.',true);return}
+ const initial=data.opening.find(o=>assetKey(o)===assetKey(t)),snapshotDate=initial?.asOf||data.snapshotDate;
+ if(initial&&snapshotDate&&t.date<snapshotDate){notice('Esta posição já está incluída no saldo inicial. Registre operações a partir de '+snapshotDate.split('-').reverse().join('/')+'.',true);return}
+ try{calculate([...data.trades,t],data.opening)}catch(err){notice(err.message,true);return}
+ data.trades.push(t);const ok=save();$('tradeForm').reset();$('date').value=today();updateCurrency();render();if(ok)notice('Operação salva.');
+};
+$('fxForm').onsubmit=e=>{e.preventDefault();const n=Number($('currentFx').value);if(!positive(n))return;data.fx=n;const ok=save();render();if(ok)notice('Câmbio salvo.')};
+$('quoteForm').onsubmit=e=>{
+ e.preventDefault();const assets=calculate(data.trades,data.opening).positions.filter(p=>!p.balanceOnly);
+ for(const input of document.querySelectorAll('[data-quote-index]')){
+  const k=assetKey(assets[Number(input.dataset.quoteIndex)]);
+  if(input.value==='')delete data.quotes[k];else if(positive(Number(input.value)))data.quotes[k]=Number(input.value);
+ }
+ const ok=save();render();if(ok)notice('Preços salvos.');
+};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='carteira-'+today()+'.json';a.click();URL.revokeObjectURL(url)};
+$('import').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const d=JSON.parse(await file.text());if(!Array.isArray(d.trades)||!d.quotes||typeof d.quotes!=='object')throw Error();d.opening??=[];d.dividends??=[];d.annual??={};validExtras(d);calculate(d.trades,d.opening);if(d.fx!==null&&!positive(d.fx))throw Error();if(Object.values(d.quotes).some(v=>!positive(v)))throw Error();
+ if(confirm('Substituir a carteira deste navegador pelos dados da cópia?')){data=d;const ok=save();render();if(ok)notice('Carteira importada.')}
+ }catch(err){notice('Arquivo de carteira inválido.',true)}finally{e.target.value=''}
+};
+render();
+</script>
+</body>
+</html>
