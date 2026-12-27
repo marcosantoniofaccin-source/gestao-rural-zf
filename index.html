@@ -244,6 +244,13 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
     <div><span class="muted">Valor líquido médio por saca</span><h2 id="harvestAvgPrice">R$ 0,00</h2></div>
    </div><p class="muted">O resumo acompanha a safra selecionada no campo “Visualizar”.</p></div>
   </div>
+  <div class="panel" style="margin-top:14px">
+   <h2>🌱 Soja por empresa</h2>
+   <p class="muted">Acompanhe as sacas de soja entregues na safra selecionada. Se desejar, informe também a quantidade prevista para cada empresa.</p>
+   <div id="soyCompanySummary" class="tablewrap"></div>
+   <div class="actions"><button type="button" id="saveSoyCompanyPlan">Salvar previsão de entrega</button></div>
+   <p id="soyCompanyMessage" class="muted" aria-live="polite">As previsões ficam salvas neste navegador. As entregas vêm do histórico de cargas.</p>
+  </div>
   <div class="panel" style="margin-top:14px"><h2>Produção por talhão</h2><div id="harvestPlotSummary" class="tablewrap"><div class="empty">Nenhuma carga nesta safra.</div></div></div>
   <div class="panel" style="margin-top:14px"><h2>Histórico de cargas</h2><div class="grid formgrid"><div class="field"><label>Filtrar por talhão</label><select id="harvestFilterPlot"><option value="">Todos os talhões</option></select></div><div class="field"><label>Filtrar por empresa</label><input id="harvestFilterCompany" placeholder="Digite parte do nome"></div></div><div id="harvestList" class="tablewrap" style="margin-top:12px"><div class="empty">Nenhuma carga registrada.</div></div></div>
  </section>
@@ -401,6 +408,45 @@ $('soySeason').onchange=()=>{$('seasonSelect').value=$('soySeason').value;syncSe
 $('soyObligationList').addEventListener('click',async e=>{const paid=e.target.closest('[data-soy-paid]'),del=e.target.closest('[data-soy-delete]');if(paid){const {error}=await db.from('soy_obligations').update({paid:true,paid_date:new Date().toISOString().slice(0,10)}).eq('id',paid.dataset.soyPaid).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()}if(del){if(!confirm('Excluir esta conta em soja?'))return;const {error}=await db.from('soy_obligations').delete().eq('id',del.dataset.soyDelete).eq('user_id',user.id);if(error)return alert(error.message);await loadAll()}});
 
 // Controle de cargas entregues na colheita.
+function renderSoyCompanySummary(items){
+ if(!user)return;
+ const names=['Mage','Copavel','Tradição'];
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+ const aliases=new Map([['mage',0],['copavel',1],['coopavel',1],['tradicao',2]]);
+ const totals=[0,0,0],other=new Map();
+ items.filter(x=>normalize(x.crop)==='soja').forEach(x=>{
+  const label=String(x.company_name||'').trim()||'Sem empresa',key=normalize(label),n=Number(x.quantity_sacks||0);
+  if(aliases.has(key))totals[aliases.get(key)]+=n;
+  else{const row=other.get(key)||{label,sacks:0};row.sacks+=n;other.set(key,row)}
+ });
+ const key='gestao-rural-soy-company-plan-v1:'+user.id+':'+season();
+ let plan={};
+ try{plan=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+ const fmt=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+ const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+ const planned=names.map(name=>valid(plan[name])?plan[name]:null);
+ const rows=names.map((name,i)=>{
+  const p=planned[i],diff=p===null?null:p-totals[i];
+  const remaining=diff===null?'—':diff<0?fmt(-diff)+' acima da previsão':fmt(diff)+' sc';
+  return '<tr><td>'+esc(name)+'</td><td><input type="number" min="0" step="any" placeholder="A informar" aria-label="Sacas previstas para '+esc(name)+'" data-soy-plan="'+i+'" value="'+(p??'')+'" style="min-width:110px"></td><td>'+fmt(totals[i])+' sc</td><td>'+remaining+'</td></tr>';
+ });
+ for(const row of other.values())rows.push('<tr><td>'+esc(row.label)+'</td><td>—</td><td>'+fmt(row.sacks)+' sc</td><td>—</td></tr>');
+ const allDelivered=totals.reduce((a,b)=>a+b,0)+[...other.values()].reduce((a,b)=>a+b.sacks,0);
+ const allPlanned=planned.every(p=>p!==null)?planned.reduce((a,b)=>a+b,0):null;
+ $('soyCompanySummary').innerHTML='<table><thead><tr><th>Empresa</th><th>Previstas (sc)</th><th>Entregues</th><th>Falta entregar</th></tr></thead><tbody>'+rows.join('')+'<tr><th>Total</th><th>'+(allPlanned===null?'—':fmt(allPlanned)+' sc')+'</th><th>'+fmt(allDelivered)+' sc</th><th>—</th></tr></tbody></table>';
+ $('saveSoyCompanyPlan').onclick=()=>{
+  const next={};
+  for(const input of document.querySelectorAll('[data-soy-plan]')){
+   const name=names[Number(input.dataset.soyPlan)];
+   if(input.value.trim()==='')continue;
+   const n=Number(input.value);
+   if(!valid(n)){$('soyCompanyMessage').textContent='Informe uma quantidade válida para '+name+'.';return}
+   next[name]=n;
+  }
+  try{localStorage.setItem(key,JSON.stringify(next));renderSoyCompanySummary(items);$('soyCompanyMessage').textContent='Previsão salva neste navegador.'}
+  catch(e){$('soyCompanyMessage').textContent='Não foi possível salvar a previsão neste navegador.'}
+ };
+}
 function renderHarvestLoads(){
  const sorted=plots.slice().sort((a,b)=>a.name.localeCompare(b.name));
  const oldPlot=$('harvestPlot').value;
@@ -412,6 +458,7 @@ function renderHarvestLoads(){
  $('harvestFilterPlot').innerHTML='<option value="">Todos os talhões</option>'+sorted.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
  if(plots.some(p=>p.id===oldFilter))$('harvestFilterPlot').value=oldFilter;
  const items=harvestLoads.filter(x=>x.season===season()).sort((a,b)=>String(b.delivery_date).localeCompare(String(a.delivery_date)));
+ renderSoyCompanySummary(items);
  const totalSacks=items.reduce((s,x)=>s+Number(x.quantity_sacks||0),0);
  const totalValue=items.reduce((s,x)=>s+Number(x.net_value||0),0);
  $('harvestCount').textContent=items.length.toLocaleString('pt-BR');
