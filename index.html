@@ -410,9 +410,9 @@ $('soyObligationList').addEventListener('click',async e=>{const paid=e.target.cl
 // Controle de cargas entregues na colheita.
 function renderSoyCompanySummary(items){
  if(!user)return;
- const names=['Mage','Copavel','Tradição'];
+ const names=['Amaggi','Coopavel','Tradição'];
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
- const aliases=new Map([['mage',0],['copavel',1],['coopavel',1],['tradicao',2]]);
+ const aliases=new Map([['amaggi',0],['mage',0],['copavel',1],['coopavel',1],['tradicao',2]]);
  const totals=[0,0,0],other=new Map();
  items.filter(x=>normalize(x.crop)==='soja').forEach(x=>{
   const label=String(x.company_name||'').trim()||'Sem empresa',key=normalize(label),n=Number(x.quantity_sacks||0);
@@ -424,7 +424,8 @@ function renderSoyCompanySummary(items){
  try{plan=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
  const fmt=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
  const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
- const planned=names.map(name=>valid(plan[name])?plan[name]:null);
+ const legacy=['Mage','Copavel','Tradição'];
+ const planned=names.map((name,i)=>valid(plan[name])?plan[name]:valid(plan[legacy[i]])?plan[legacy[i]]:null);
  const rows=names.map((name,i)=>{
   const p=planned[i],diff=p===null?null:p-totals[i];
   const remaining=diff===null?'—':diff<0?fmt(-diff)+' acima da previsão':fmt(diff)+' sc';
