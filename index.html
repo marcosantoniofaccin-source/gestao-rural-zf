@@ -28,7 +28,54 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
 .hidden{display:none!important}.empty{padding:24px;text-align:center;color:var(--muted)}.auth{max-width:440px;margin:50px auto}.auth .panel{padding:24px}.small{font-size:12px}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}main{margin:16px auto}.stat strong{font-size:19px}}
 @media(max-width:420px){.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}}
-</style></head>
+</style><style>
+
+/* Navegação principal */
+#appView[data-area]:not([data-area="crops"]) #centralRuralDashboard,
+#appView:not([data-area="crops"]) #tabs,
+#appView[data-area="home"] .tabpane,
+#appView:not([data-area="home"]) #centralHome,
+#appView[data-area="home"] #centralBack,
+#appView:not([data-area="crops"]) label[for="seasonSelect"],
+#appView:not([data-area="crops"]) #seasonSelect{display:none!important}
+#appView[data-area="crops"] #tabs button[data-tab="machines"],
+#appView[data-area="crops"] #tabs button[data-tab="investmentPortfolio"],
+#appView[data-area="crops"] #tabs button[data-tab="incomeTax"]{display:none!important}
+#tabs button[data-tab="incomeTax"]{display:none!important}
+#centralHome{margin:18px 0 25px}
+.central-hero{background:linear-gradient(115deg,#e3efe2,#f2f5e8);border:1px solid #d2e1d0;border-radius:21px;padding:22px 25px;margin-bottom:18px;position:relative;overflow:hidden}
+.central-hero h2{font-size:clamp(22px,3vw,32px);margin:3px 0 5px;letter-spacing:-.8px}
+.central-hero p{margin:0;color:#4c6251}
+.central-kicker{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:750;color:#426b4b}
+.central-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.central-card{display:flex;align-items:flex-start;gap:15px;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:17px;min-height:140px;padding:20px;box-shadow:0 2px 8px #173d2910}
+.central-card:hover{border-color:#8bad92}
+.central-icon{height:48px;width:48px;flex:none;display:grid;place-items:center;background:#e7f1e8;color:#236b43;border-radius:14px}
+.central-card:nth-child(2) .central-icon{background:#e4edf6;color:#386489}
+.central-card:nth-child(3) .central-icon{background:#f8edda;color:#926324}
+.central-card:nth-child(4) .central-icon{background:#eee7f5;color:#73548b}
+.central-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.central-card strong{display:block;font-size:19px;line-height:1.25;margin:1px 0 6px}
+.central-card small{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.central-card .central-arrow{margin-left:auto;color:#69806c;font-size:22px}
+#centralBack{margin:0 0 14px}
+#centralBack button{padding:8px 12px}
+#incomeTax .central-ir-note{padding:12px 14px;border-radius:10px;background:#f3f5e9;color:#596333;margin:12px 0;font-size:13px}
+#incomeTax .central-ir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#incomeTax .central-ir-full{grid-column:1/-1}
+#incomeTax .central-ir-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#incomeTax .central-ir-month{display:grid;grid-template-columns:38px 1fr 95px;gap:8px;align-items:center;margin:7px 0;font-size:12px;color:var(--muted)}
+#incomeTax .central-ir-track{background:#e8eee8;height:9px;border-radius:10px;overflow:hidden}
+#incomeTax .central-ir-track i{display:block;height:100%;background:#579367;border-radius:10px}
+#incomeTax .central-ir-file{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#edf1ed;font-size:14px}
+#incomeTax .central-ir-file input{display:none}
+#incomeTax .central-ir-table{overflow:auto}
+#incomeTax textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit}
+@media(max-width:700px){.central-grid{grid-template-columns:1fr;gap:10px}.central-card{min-height:100px;padding:14px;gap:11px}.central-card strong{font-size:17px}.central-hero{padding:17px}.central-icon{width:40px;height:40px}#incomeTax .central-ir-grid{grid-template-columns:1fr}}
+
+
+</style>
+</head>
 <body>
 <header><div class="brand">GESTÃO RURAL Z&F<small>Controle financeiro simples da fazenda</small></div><div id="userArea" class="muted" style="color:#d7e5da"></div></header>
 <section id="authView" class="auth">
@@ -38,10 +85,10 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
  <div class="actions"><button id="loginBtn">Entrar</button><button class="secondary" id="signupBtn">Criar conta</button></div><p id="authMsg" class="muted"></p>
  </div>
 </section>
-<main id="appView" class="hidden">
- <div class="toprow"><div><h1 id="pageTitle">Visão geral</h1><div class="muted">Orçamento consolidado, sem divisão por área ou talhão.</div></div>
+<main id="appView" class="hidden" data-area="home">
+ <div class="toprow"><div><h1 id="pageTitle">Central de gestão</h1><div class="muted" id="centralSubtitle">Escolha uma área para acompanhar seus registros.</div></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="seasonSelect" class="muted">Visualizar:</label><select id="seasonSelect" style="width:auto;min-width:210px"></select><button class="secondary" id="logoutBtn">Sair</button></div></div>
- <div class="stats">
+ <div id="centralBack"><button type="button" class="secondary">← Página inicial</button></div><section id="centralHome"><div class="central-hero"><div class="central-kicker">Página inicial</div><h2>Central de gestão</h2><p>Escolha uma área para acompanhar seus registros.</p></div><div class="central-grid"><button type="button" class="central-card" data-central-area="crops"><span class="central-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25C7 13 14 6 27 5c0 13-7 20-17 19M5 27c4-8 10-14 18-18"/></svg></span><span><strong>Lavouras</strong><small>Safras, orçamento, compras, receitas e colheita.</small></span><span class="central-arrow" aria-hidden="true">›</span></button><button type="button" class="central-card" data-central-area="invest"><span class="central-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27h24M8 22v-7h4v7m4 0V11h4v11m4 0V6h4v16M5 10l7-5 5 2 8-4"/></svg></span><span><strong>Minha carteira de investimentos</strong><small>Bolsa brasileira, americana, Bitcoin e renda fixa.</small></span><span class="central-arrow" aria-hidden="true">›</span></button><button type="button" class="central-card" data-central-area="machines"><span class="central-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18V8h12l3 10h6v3M9 8v8h10M3 16h5m12-3h4V8M15 24h7M5 23a5 5 0 1 0 10 0 5 5 0 1 0-10 0m17 1a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></span><span><strong>Máquinas</strong><small>Equipamentos, horas trabalhadas e manutenções.</small></span><span class="central-arrow" aria-hidden="true">›</span></button><button type="button" class="central-card" data-central-area="tax"><span class="central-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h12l5 5v19H8zM20 4v6h5M12 14h9m-9 5h9m-9 5h5"/></svg></span><span><strong>Imposto de renda</strong><small>Registre despesas da operação e consulte o resumo anual.</small></span><span class="central-arrow" aria-hidden="true">›</span></button></div></section><div id="centralRuralDashboard"><div class="stats">
   <div class="stat"><span>Orçamento definido</span><strong id="sBudget">R$ 0,00</strong></div>
   <div class="stat"><span>Compras / despesas lançadas</span><strong id="sSpent">R$ 0,00</strong></div>
   <div class="stat"><span>Contas em aberto</span><strong id="sOpen">R$ 0,00</strong></div>
@@ -59,7 +106,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
    <div class="market-item"><div><span class="muted">Dólar comercial</span><strong id="dollarValue">Carregando...</strong><span class="widget-foot" id="dollarUpdated"></span></div></div>
   </section>
  </div>
- <div class="tabs" id="tabs">
+ </div><div class="tabs" id="tabs"><button type="button" data-tab="incomeTax" hidden>Imposto de renda</button>
 <button data-tab="investmentPortfolio">💼 Minha carteira de investimentos</button>
   <button data-tab="overview" class="active">Resumo</button><button data-tab="budget">Orçamento</button><button data-tab="purchases">Compras e despesas</button><button data-tab="safrinhaCrops">🌾 Safrinha por cultura</button><button data-tab="payables">Contas a pagar</button><button data-tab="revenues">Receitas</button><button data-tab="suppliers">Empresas</button><button data-tab="charts">Gráficos</button><button data-tab="machines">🚜 Máquinas</button><button data-tab="applications">🌱 Aplicações</button><button data-tab="harvest">🌾 Controle de cargas</button><button data-tab="soy">🌱 Contas em soja</button>
  </div>
@@ -261,6 +308,27 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.field{min-wid
     <p class="muted">Prévia. Os dados desta carteira ficam neste navegador. A sincronização entre aparelhos ainda não está ativada.</p>
     <iframe title="Minha carteira de investimentos" src="carteira.html" style="width:100%;height:82vh;min-height:560px;border:1px solid #dce5e8;border-radius:12px"></iframe>
   </section>
+<section id="incomeTax" class="panel tabpane hidden">
+<div class="central-kicker">Controle anual</div><h2>Imposto de renda</h2>
+<p class="muted">Anote despesas da operação ao longo do ano para revisar com o contador.</p>
+<div class="central-ir-note">Este controle é salvo neste navegador. A inclusão no resumo não confirma que a despesa é dedutível.</div>
+<div class="field"><label for="ir-year">Ano de referência</label><select id="ir-year"></select></div>
+<div class="stats"><div class="stat"><span>Total registrado</span><strong id="ir-total">R$ 0,00</strong></div><div class="stat"><span>Despesas</span><strong id="ir-count">0</strong></div><div class="stat"><span>Meses com registros</span><strong id="ir-months">0 de 12</strong></div></div>
+<div class="panel"><h2 id="ir-formTitle">Registrar gasto</h2><form id="ir-form">
+<div class="central-ir-grid">
+<div><label for="ir-date">Data</label><input id="ir-date" type="date" min="2027-01-01" max="2036-12-31" required></div>
+<div><label for="ir-amount">Valor (R$)</label><input id="ir-amount" type="number" min=".01" step=".01" required></div>
+<div class="central-ir-full"><label for="ir-description">Descrição</label><input id="ir-description" maxlength="150" placeholder="Ex. compra de sementes" required></div>
+<div><label for="ir-category">Categoria</label><select id="ir-category"></select></div>
+<div><label for="ir-operation">Safra ou operação (opcional)</label><input id="ir-operation" maxlength="90"></div>
+<div class="central-ir-full"><label for="ir-notes">Observação (opcional)</label><textarea id="ir-notes" rows="2" maxlength="250"></textarea></div>
+</div><div class="central-ir-actions"><button id="ir-save" type="submit">Salvar gasto</button><button id="ir-cancel" class="secondary" type="button" hidden>Cancelar edição</button></div>
+<p id="ir-message" class="muted" role="status"></p></form></div>
+<div class="panel"><h2>Despesas do ano</h2><div id="ir-list"></div>
+<div class="central-ir-actions"><button id="ir-csv" type="button" class="secondary">Exportar resumo CSV</button><button id="ir-backup" type="button" class="secondary">Baixar cópia</button><label class="central-ir-file">Importar cópia<input id="ir-restore" type="file" accept=".json,application/json"></label></div></div>
+<div class="panel"><h2>Resumo por mês</h2><div id="ir-monthly"></div></div>
+<div class="panel"><h2>Compras rurais do ano</h2><p class="muted">Consulta aos lançamentos rurais já registrados. Confira antes de repetir uma despesa no registro manual. A classificação fiscal deve ser revisada com o contador.</p><div class="stat"><span>Total das compras rurais listadas</span><strong id="ir-ruralTotal">R$ 0,00</strong></div><div id="ir-ruralList"></div></div>
+</section>
 </main>
 <script>
 const SUPABASE_URL="https://ctpjxyjgxklbigwexkno.supabase.co";
@@ -281,7 +349,7 @@ async function auth(){if(!configured||!db){$("authMsg").textContent="O sistema d
 $("loginBtn").addEventListener("click",async(e)=>{e.preventDefault();const b=$("loginBtn");b.disabled=true;try{msg("authMsg","Conectando...");if(!db)throw new Error("O componente de acesso não carregou. Atualize a página. Se continuar, avise o suporte.");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("Informe seu e-mail e sua senha.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user)throw new Error("O acesso não foi confirmado. Tente novamente.");user=data.user;msg("authMsg","Acesso confirmado. Carregando seus dados...");await showApp()}catch(e){console.error("Erro no login:",e);msg("authMsg",e?.message||"Não foi possível entrar. Verifique a conexão e tente novamente.")}finally{b.disabled=false}});
 $("signupBtn").onclick=async()=>{if(!db){msg("authMsg","Componente de acesso indisponível. Atualize a página e tente novamente.");return}try{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});msg("authMsg",error?.message||"Conta criada. Verifique seu e-mail se a confirmação estiver habilitada.")}catch(e){msg("authMsg",e?.message||"Não foi possível criar a conta.")}};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
-async function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userArea").textContent=user.email; $("seasonSelect").innerHTML=viewSeasonOptions();$("seasonSelect").value="2027-safrinha";$("purchaseSeason").innerHTML=seasonOptions();$("revenueSeason").innerHTML=seasonOptions();syncSeasonFields();updateSafrinhaTabVisibility();await loadAll()}
+async function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userArea").textContent=user.email; $("seasonSelect").innerHTML=viewSeasonOptions();$("seasonSelect").value="2027-safrinha";$("purchaseSeason").innerHTML=seasonOptions();$("revenueSeason").innerHTML=seasonOptions();syncSeasonFields();updateSafrinhaTabVisibility();await loadAll();window.dispatchEvent(new Event("central-session-ready"))}
 function updateSafrinhaTabVisibility(){const b=document.querySelector('#tabs button[data-tab="safrinhaCrops"]');const visible=season()==="2027-safrinha";b.classList.toggle("hidden",!visible);const soyButton=document.querySelector('#tabs button[data-tab="soy"]');const soyVisible=season().endsWith("-verao");soyButton.classList.toggle("hidden",!soyVisible);const activePane=document.querySelector(".tabpane:not(.hidden)");if((!visible&&activePane?.id==="safrinhaCrops")||(!soyVisible&&activePane?.id==="soy")){document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.tab==="overview"));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!=="overview"));$("pageTitle").textContent="Resumo"}}
 $("seasonSelect").onchange=()=>{syncSeasonFields();updateSafrinhaTabVisibility();loadAll()};$("purchaseSeason").onchange=()=>{$("cropTargetWrap").classList.toggle("hidden",$("purchaseSeason").value!=="2027-safrinha")};
 $("tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));$("pageTitle").textContent=b.textContent});$("cropTabs").addEventListener("click",e=>{const b=e.target.closest("button[data-crop-view]");if(!b)return;document.querySelectorAll("#cropTabs button").forEach(x=>x.classList.toggle("active",x===b));renderSafrinhaCrops(b.dataset.cropView)});
@@ -644,4 +712,109 @@ $('hoRows').addEventListener('change',e=>{if(e.target.matches('input[data-ho-act
 $('hoRows').addEventListener('click',e=>{const b=e.target.closest('button[data-ho-action="done"]');if(b)changeHarvestOverview(b)});
 
 if(configured && db){db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user){user=session.user;showApp()}else if(!session){user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden")}});auth()}else{$("authView").classList.remove("hidden");msg("authMsg","O projeto está pronto para configuração do banco Supabase. Veja o README incluído no pacote.") }
-</script></body></html>
+</script><script>
+
+// Navegação entre áreas. Os módulos rurais mantêm seus controles existentes.
+const centralApp=document.getElementById('appView');
+const centralNames={home:'Central de gestão',crops:'Lavouras',invest:'Minha carteira de investimentos',machines:'Máquinas',tax:'Imposto de renda'};
+const centralDescriptions={home:'Escolha uma área para acompanhar seus registros.',crops:'Gestão da produção e das safras.',invest:'Patrimônio pessoal e dividendos.',machines:'Equipamentos, horas e manutenções.',tax:'Controle anual de despesas da operação.'};
+function centralOpen(area){
+ if(!Object.hasOwn(centralNames,area))return;
+ centralApp.dataset.area=area;
+ const tab={crops:'overview',invest:'investmentPortfolio',machines:'machines',tax:'incomeTax'}[area];
+ if(tab){const b=document.querySelector('#tabs button[data-tab="'+tab+'"]');if(b)b.click()}
+ document.getElementById('pageTitle').textContent=centralNames[area];
+ document.getElementById('centralSubtitle').textContent=centralDescriptions[area];
+ if(area==='tax'&&typeof irRender==='function')irRender();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-central-area]').forEach(b=>b.addEventListener('click',()=>centralOpen(b.dataset.centralArea)));
+document.getElementById('centralBack').querySelector('button').addEventListener('click',()=>centralOpen('home'));
+document.getElementById('tabs').addEventListener('click',e=>{
+ if(e.target.closest('button[data-tab]')&&centralApp.dataset.area==='crops')
+ document.getElementById('centralSubtitle').textContent=centralDescriptions.crops;
+});
+
+
+
+// Controle de despesas local por conta do aplicativo.
+const ir=id=>document.getElementById('ir-'+id);
+const irMoney=n=>(Number(n||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const irEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const irCategories=['Insumos','Combustível','Máquinas e manutenção','Serviços','Frete','Arrendamento','Outros'];
+let irEntries=[],irEditing=null,irKey=null;
+function irInit(){
+ if(!user)return;
+ const k='gestao-rural-imposto-v1:'+user.id;
+ if(irKey===k)return;
+ irKey=k;irEntries=[];irEditing=null;
+ try{const saved=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(saved))irEntries=saved}catch(e){irMessage('Não foi possível ler a cópia local.')}
+ irRender();
+}
+window.addEventListener('central-session-ready',irInit);
+if(typeof user!=='undefined'&&user)irInit();
+function irMessage(s){ir('message').textContent=s}
+function irPersist(next){
+ if(!irKey){irMessage('Entre no Gestão Rural primeiro.');return false}
+ try{localStorage.setItem(irKey,JSON.stringify(next));irEntries=next;return true}
+ catch(e){irMessage('Não foi possível salvar neste navegador.');return false}
+}
+const irYears=Array.from({length:10},(_,i)=>2027+i);
+ir('year').innerHTML=irYears.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+ir('category').innerHTML=irCategories.map(c=>'<option>'+c+'</option>').join('');
+function irSelected(){return irEntries.filter(e=>e.date?.startsWith(ir('year').value+'-')).sort((a,b)=>b.date.localeCompare(a.date))}
+function irRural(){
+ const year=ir('year').value;
+ return (Array.isArray(purchases)?purchases:[]).filter(p=>String(p.purchase_date||'').startsWith(year+'-')&&Number(p.total)>0)
+ .sort((a,b)=>String(b.purchase_date).localeCompare(String(a.purchase_date)));
+}
+function irRender(){
+ const list=irSelected(),months=Array(12).fill(0);
+ list.forEach(e=>{const m=Number(e.date.slice(5,7))-1;if(m>=0&&m<12)months[m]+=e.cents});
+ ir('total').textContent=irMoney(list.reduce((s,e)=>s+e.cents,0));
+ ir('count').textContent=list.length;ir('months').textContent=months.filter(Boolean).length+' de 12';
+ ir('list').innerHTML=list.length?'<div class="central-ir-table"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Ações</th></tr></thead><tbody>'+list.map(e=>'<tr><td>'+irEsc(e.date.split('-').reverse().join('/'))+'</td><td>'+irEsc(e.description)+'</td><td>'+irEsc(e.category)+'</td><td>'+irMoney(e.cents)+'</td><td><button type="button" class="secondary" data-ir-edit="'+irEsc(e.id)+'">Editar</button> <button type="button" class="danger" data-ir-delete="'+irEsc(e.id)+'">Excluir</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Nenhum gasto registrado neste ano.</div>';
+ const labels=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],max=Math.max(...months,1);
+ ir('monthly').innerHTML=months.map((v,i)=>'<div class="central-ir-month"><span>'+labels[i]+'</span><div class="central-ir-track"><i style="width:'+100*v/max+'%"></i></div><span>'+irMoney(v)+'</span></div>').join('');
+ const rural=irRural();
+ ir('ruralTotal').textContent=irMoney(rural.reduce((s,p)=>s+Math.round(Number(p.total)*100),0));
+ ir('ruralList').innerHTML=rural.length?'<div class="central-ir-table"><table><thead><tr><th>Data</th><th>Descrição</th><th>Fornecedor</th><th>Valor</th></tr></thead><tbody>'+rural.map(p=>'<tr><td>'+irEsc(String(p.purchase_date).split('-').reverse().join('/'))+'</td><td>'+irEsc(p.description)+'</td><td>'+irEsc(p.company_name||'—')+'</td><td>'+irMoney(Math.round(Number(p.total)*100))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Nenhuma compra rural com data registrada neste ano.</div>';
+}
+function irReset(){irEditing=null;ir('form').reset();ir('formTitle').textContent='Registrar gasto';ir('save').textContent='Salvar gasto';ir('cancel').hidden=true}
+ir('form').addEventListener('submit',e=>{
+ e.preventDefault();const date=ir('date').value,description=ir('description').value.trim(),cents=Math.round(Number(ir('amount').value)*100);
+ if(!date||!irYears.includes(Number(date.slice(0,4)))||!description||!Number.isSafeInteger(cents)||cents<=0){irMessage('Informe data entre 2027 e 2036, descrição e valor válido.');return}
+ const entry={id:irEditing||Date.now().toString(36)+Math.random().toString(36).slice(2,9),date,description,cents,category:ir('category').value,operation:ir('operation').value.trim(),notes:ir('notes').value.trim()};
+ const next=irEditing?irEntries.map(x=>x.id===irEditing?entry:x):[...irEntries,entry];
+ if(!irPersist(next))return;
+ ir('year').value=date.slice(0,4);irReset();irRender();irMessage('Gasto salvo neste navegador.');
+});
+ir('cancel').onclick=()=>{irReset();irMessage('Edição cancelada.')};
+ir('year').onchange=irRender;
+ir('list').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.dataset.irEdit||b.dataset.irDelete,x=irEntries.find(v=>v.id===id);if(!x)return;
+ if(b.dataset.irEdit){irEditing=id;for(const f of ['date','description','category','operation','notes'])ir(f).value=x[f]||'';ir('amount').value=(x.cents/100).toFixed(2);ir('formTitle').textContent='Editar gasto';ir('save').textContent='Salvar alteração';ir('cancel').hidden=false;ir('formTitle').scrollIntoView({behavior:'smooth'})}
+ else if(confirm('Excluir este gasto?')){if(irPersist(irEntries.filter(v=>v.id!==id))){if(irEditing===id)irReset();irRender();irMessage('Gasto excluído.')}}
+};
+function irDownload(content,type,name){const u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+ir('csv').onclick=()=>{
+ const rows=[['Origem','Data','Descrição','Categoria','Safra ou operação','Valor R$','Observações'],...irSelected().map(x=>['Registro manual',x.date,x.description,x.category,x.operation,(x.cents/100).toFixed(2).replace('.',','),x.notes]),...irRural().map(p=>['Compra rural',p.purchase_date,p.description,p.category,p.season,Number(p.total).toFixed(2).replace('.',','),p.company_name])];
+ const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ irDownload(csv,'text/csv;charset=utf-8','despesas-ir-'+ir('year').value+'.csv');
+};
+ir('backup').onclick=()=>irDownload(JSON.stringify(irEntries,null,2),'application/json','backup-imposto-renda.json');
+ir('restore').onchange=async e=>{
+ try{
+  const file=e.target.files[0];if(!file)return;
+  const list=JSON.parse(await file.text());
+  if(!Array.isArray(list)||list.some(x=>!x||typeof x.id!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!irYears.includes(Number(x.date.slice(0,4)))||!Number.isSafeInteger(x.cents)||x.cents<=0||typeof x.description!=='string'||!irCategories.includes(x.category)))throw Error();
+  if(confirm('Substituir os gastos locais pela cópia importada?')&&irPersist(list)){irReset();irRender();irMessage('Cópia importada.')}
+ }catch(err){irMessage('Arquivo de cópia inválido.')}
+ finally{e.target.value=''}
+};
+
+
+</script>
+</body></html>
+
